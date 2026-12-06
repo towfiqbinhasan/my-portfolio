@@ -21,6 +21,7 @@ import {
   FiMap,
   FiFilm,
   FiUsers,
+  FiLock,
 } from "react-icons/fi";
 
 const primaryLinks = [
@@ -42,6 +43,7 @@ const moreLinks = [
   { name: "Photography", path: "/photography", icon: FiCamera },
   { name: "Filmography", path: "/filmography", icon: FiFilm },
   { name: "Activity", path: "/activity", icon: FiUsers },
+  { name: "Admin", path: "/admin", icon: FiLock },
 ];
 
 const allLinks = [
@@ -58,6 +60,7 @@ const allLinks = [
   { name: "Photography", path: "/photography" },
   { name: "Filmography", path: "/filmography" },
   { name: "Activity", path: "/activity" },
+  { name: "Admin", path: "/admin" },
   { name: "Contact", path: "/contact" },
 ];
 
