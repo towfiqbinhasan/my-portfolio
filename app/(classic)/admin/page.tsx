@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
@@ -795,7 +796,9 @@ function Viewer({ doc, onClose }: { doc: Doc; onClose: () => void }) {
     };
   }, [onClose]);
 
-  return (
+  // Portal to <body>: the page's animated wrapper (transform/filter) would otherwise trap
+  // this "fixed" overlay inside the page, leaving the navbar and page scroll exposed.
+  return createPortal(
     <motion.div
       role="dialog"
       aria-modal
@@ -803,7 +806,7 @@ function Viewer({ doc, onClose }: { doc: Doc; onClose: () => void }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[100] flex flex-col bg-[#020817]/95 backdrop-blur-md"
+      className="fixed inset-0 z-[10000] flex flex-col overscroll-contain bg-[#020817]/95 backdrop-blur-md"
     >
       <motion.div
         initial={{ y: -20, opacity: 0 }}
@@ -841,6 +844,7 @@ function Viewer({ doc, onClose }: { doc: Doc; onClose: () => void }) {
           <iframe src={fileUrl(doc.path)} title={doc.name} className="h-full w-full rounded-lg bg-white" />
         )}
       </motion.div>
-    </motion.div>
+    </motion.div>,
+    document.body
   );
 }
