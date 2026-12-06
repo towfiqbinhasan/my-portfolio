@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Image from "next/image";
+import { useLinkPending } from "@/lib/useLinkPending";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -11,10 +12,12 @@ export default function PageLoader() {
   const reduce = useReducedMotion();
   const [loading, setLoading] = useState(true);
   const [prevPath, setPrevPath] = useState(pathname);
+  const [pending, setPending] = useLinkPending();
 
   // Route changed: show the loader again (state adjusted during render, per React docs).
   if (pathname !== prevPath) {
     setPrevPath(pathname);
+    setPending(false);
     setLoading(true);
   }
 
@@ -29,7 +32,7 @@ export default function PageLoader() {
 
   return (
     <AnimatePresence>
-      {loading && (
+      {(loading || pending) && (
         <motion.div
           key="loader"
           initial={{ opacity: 1 }}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePublicPathname } from "@/lib/useSiteMode";
 import { motion, AnimatePresence, useReducedMotion, animate } from "framer-motion";
 import Image from "next/image";
+import { useLinkPending } from "@/lib/useLinkPending";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -11,6 +12,7 @@ export default function PageLoader() {
   const reduce = useReducedMotion();
   const [loading, setLoading] = useState(true);
   const [prevPath, setPrevPath] = useState(pathname);
+  const [pending, setPending] = useLinkPending();
   const counter = useRef<HTMLSpanElement>(null);
   // First visit gets a longer count; later route changes stay snappy.
   const [duration, setDuration] = useState(1.3);
@@ -18,9 +20,15 @@ export default function PageLoader() {
   // Route changed: show the loader again (state adjusted during render, per React docs).
   if (pathname !== prevPath) {
     setPrevPath(pathname);
+    setPending(false);
     setLoading(true);
     setDuration(0.6);
   }
+
+  // Clicked a link: restart the counter from 0 while the next page loads.
+  useEffect(() => {
+    if (pending && counter.current) counter.current.textContent = "0";
+  }, [pending]);
 
   useEffect(() => {
     if (!loading) return;
@@ -46,7 +54,7 @@ export default function PageLoader() {
 
   return (
     <AnimatePresence>
-      {loading && (
+      {(loading || pending) && (
         <motion.div
           key="loader"
           initial={{ opacity: 1 }}
