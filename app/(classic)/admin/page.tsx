@@ -406,12 +406,15 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
     if (c) setCategory(c.subs ? `${c.id}-${nextSub === "all" ? c.subs[0].id : nextSub}` : c.id);
   }
 
-  async function remove(d: Doc) {
-    if (!confirm(`Delete "${d.name}"?\n\nAn approval email will be sent. The file is deleted only after you approve it there.`)) return;
+  const [confirmDel, setConfirmDel] = useState<Doc | null>(null);
+  const remove = (d: Doc) => setConfirmDel(d);
+
+  async function sendDeleteRequest(d: Doc) {
     try {
       await api("DELETE", { path: d.path });
       toast.success("Approval email sent. Approve it to delete.");
       setPendingDel((p) => [...p, d.path]);
+      setConfirmDel(null);
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -781,7 +784,127 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
       )}
 
       <AnimatePresence>{viewing && <Viewer doc={viewing} onClose={() => setViewing(null)} />}</AnimatePresence>
+      <AnimatePresence>
+        {confirmDel && <ConfirmDelete doc={confirmDel} onCancel={() => setConfirmDel(null)} onConfirm={() => sendDeleteRequest(confirmDel)} />}
+      </AnimatePresence>
     </div>
+  );
+}
+
+function ConfirmDelete({ doc, onCancel, onConfirm }: { doc: Doc; onCancel: () => void; onConfirm: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const accent = ACCENT[folderOf(doc.category)?.cat ?? ""] ?? "#38bdf8";
+
+  useEffect(() => {
+    cancelRef.current?.focus(); // safe default: Enter cancels
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  return createPortal(
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={(e) => e.target === e.currentTarget && !busy && onCancel()}
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-[#020817]/80 p-4 backdrop-blur-sm"
+    >
+      <motion.div
+        role="alertdialog"
+        aria-modal
+        aria-labelledby="del-title"
+        aria-describedby="del-desc"
+        initial={{ opacity: 0, y: 24, scale: 0.94 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 12, scale: 0.96 }}
+        transition={{ duration: 0.3, ease }}
+        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-red-400/20 bg-[#0a1428] p-6 shadow-[0_30px_80px_-20px_rgba(220,38,38,0.45)] sm:p-7"
+      >
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-red-400/70 to-transparent" />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-40"
+          style={{ background: "radial-gradient(ellipse 70% 100% at 50% 0%, rgba(239,68,68,0.16), transparent 70%)" }}
+        />
+        <div className="relative">
+          <div className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center">
+            <motion.span
+              aria-hidden
+              className="absolute inset-0 rounded-2xl bg-red-500/20"
+              animate={{ scale: [1, 1.25, 1], opacity: [0.6, 0, 0.6] }}
+              transition={{ repeat: Infinity, duration: 2.2, ease: "easeInOut" }}
+            />
+            <span className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-red-500/15 text-3xl text-red-300 ring-1 ring-red-400/40">
+              <FiTrash2 />
+            </span>
+          </div>
+
+          <h2 id="del-title" className="text-center text-xl font-bold text-white">
+            Delete this document?
+          </h2>
+
+          {/* The file */}
+          <div className="mt-5 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl"
+              style={{ background: `${accent}22`, color: accent }}
+            >
+              {isImage(doc) ? <FiImage /> : <FiFileText />}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-white" title={doc.name}>
+                {doc.name}
+              </p>
+              <p className="text-xs text-gray-400">
+                {label(doc.category)} · {fmtSize(doc.size)}
+              </p>
+            </div>
+          </div>
+
+          <div id="del-desc" className="mt-4 flex gap-3 rounded-2xl border border-sky-400/20 bg-sky-500/[0.06] p-3 text-sm text-gray-300">
+            <FiMail className="mt-0.5 shrink-0 text-sky-300" />
+            <p>
+              An approval email goes to the owner with this device and location. The file is deleted{" "}
+              <span className="font-semibold text-white">only after you approve it</span> there. This cannot be undone.
+            </p>
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <button
+              ref={cancelRef}
+              onClick={onCancel}
+              disabled={busy}
+              className="btn-press rounded-full border border-white/15 bg-white/5 py-3 text-sm font-medium text-gray-200 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-sky-400/60 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={async () => {
+                setBusy(true);
+                await onConfirm();
+                setBusy(false);
+              }}
+              disabled={busy}
+              className="btn-press inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-red-600 to-rose-500 py-3 text-sm font-semibold text-white shadow-[0_10px_28px_-12px_rgba(239,68,68,0.9)] outline-none focus-visible:ring-2 focus-visible:ring-red-300/70 disabled:opacity-60"
+            >
+              {busy ? (
+                <motion.span
+                  className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white"
+                  animate={{ rotate: 360 }}
+                  transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
+                />
+              ) : (
+                <FiMail />
+              )}
+              {busy ? "Sending…" : "Send approval"}
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>,
+    document.body
   );
 }
 
