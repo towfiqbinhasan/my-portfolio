@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { isAdmin } from "@/lib/adminAuth";
+import { Resend } from "resend";
+import { clientInfo, esc, isAdmin } from "@/lib/adminAuth";
+import { deleteSig, DELETE_LINK_MINUTES } from "@/lib/adminDelete";
 import { DOC_FOLDERS, DOCS_BUCKET, isDocPath, isFolder } from "@/lib/adminDocs";
 
+const resend = new Resend(process.env.RESEND_API_KEY);
 const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
 // List every document, grouped by folder.
@@ -50,11 +53,40 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ signedUrl: data.signedUrl, path });
 }
 
+// Deleting needs the owner's OK: email a signed, 30-minute link. Nothing is removed here.
 export async function DELETE(req: NextRequest) {
   if (!isAdmin(req)) return unauthorized();
   const { path } = await req.json();
   if (!isDocPath(path)) return NextResponse.json({ error: "Bad path." }, { status: 400 });
-  const { error } = await supabaseAdmin.storage.from(DOCS_BUCKET).remove([path]);
-  if (error) return NextResponse.json({ error: "Could not delete." }, { status: 500 });
-  return NextResponse.json({ success: true });
+
+  const exp = Date.now() + DELETE_LINK_MINUTES * 60_000;
+  const link = `${process.env.SITE_URL}/api/admin/delete-approve?${new URLSearchParams({ path, exp: String(exp), sig: deleteSig(path, exp) })}`;
+  const name = path.split("/")[1].replace(/^\d+-/, "");
+  const folder = DOC_FOLDERS.find((f) => f.id === path.split("/")[0])?.label ?? "";
+  const { device, ip, location, when } = clientInfo(req);
+
+  const { error } = await resend.emails.send({
+    from: "Admin Vault <noreply@towfiqbinhasan.com>",
+    to: process.env.ADMIN_EMAIL!,
+    subject: `Delete request: ${name}`,
+    html: `
+      <div style="font-family: sans-serif; max-width: 500px;">
+        <h2>Someone wants to delete a document</h2>
+        <p><strong>File:</strong> ${esc(name)}</p>
+        <p><strong>Folder:</strong> ${esc(folder)}</p>
+        <hr style="border:none;border-top:1px solid #ddd;margin:16px 0;" />
+        <p><strong>Device:</strong> ${esc(device)}</p>
+        <p><strong>Location:</strong> ${esc(location)}</p>
+        <p><strong>IP:</strong> ${esc(ip)}</p>
+        <p><strong>Time:</strong> ${when}</p>
+        <p>Not you? Ignore this email and the file stays. Link valid for ${DELETE_LINK_MINUTES} minutes.</p>
+        <a href="${link}" style="display:inline-block;margin-top:12px;background:#dc2626;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;">Review &amp; approve delete</a>
+      </div>`,
+    text: `Delete request\n\nFile: ${name}\nFolder: ${folder}\n\nDevice: ${device}\nLocation: ${location}\nIP: ${ip}\nTime: ${when}\n\nApprove: ${link}\n\nNot you? Ignore this email and the file stays.`,
+  });
+  if (error) {
+    console.error(error);
+    return NextResponse.json({ error: "Could not send the approval email." }, { status: 500 });
+  }
+  return NextResponse.json({ pending: true });
 }

@@ -342,6 +342,7 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
   const [upload, setUpload] = useState<Upload | null>(null);
   const [dragging, setDragging] = useState(false);
   const [viewing, setViewing] = useState<Doc | null>(null);
+  const [pendingDel, setPendingDel] = useState<string[]>([]); // paths waiting for email approval
   const fileInput = useRef<HTMLInputElement>(null);
 
   const api = useCallback(
@@ -360,7 +361,17 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
     [onExpired]
   );
 
-  const load = useCallback(() => api("GET").then((d) => setDocs(d.docs)).catch((e) => toast.error(e.message)), [api]);
+  const load = useCallback(
+    () =>
+      api("GET")
+        .then((d: { docs: Doc[] }) => {
+          setDocs(d.docs);
+          // Approved deletes have vanished from storage: stop waiting for them.
+          setPendingDel((p) => p.filter((path) => d.docs.some((doc) => doc.path === path)));
+        })
+        .catch((e) => toast.error(e.message)),
+    [api]
+  );
   useEffect(() => {
     load();
   }, [load]);
@@ -395,15 +406,22 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
   }
 
   async function remove(d: Doc) {
-    if (!confirm(`Delete "${d.name}" forever?`)) return;
+    if (!confirm(`Delete "${d.name}"?\n\nAn approval email will be sent. The file is deleted only after you approve it there.`)) return;
     try {
       await api("DELETE", { path: d.path });
-      toast.success("Deleted.");
-      setDocs((all) => all?.filter((x) => x.path !== d.path) ?? null);
+      toast.success("Approval email sent. Approve it to delete.");
+      setPendingDel((p) => [...p, d.path]);
     } catch (e) {
       toast.error((e as Error).message);
     }
   }
+
+  // While a delete waits for approval, refresh every 5 s so the card disappears once approved.
+  useEffect(() => {
+    if (!pendingDel.length) return;
+    const t = setInterval(load, 5000);
+    return () => clearInterval(t);
+  }, [pendingDel.length, load]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -708,6 +726,11 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
                         </span>
                       </span>
                     )}
+                    {pendingDel.includes(d.path) && (
+                      <span className="absolute inset-x-3 bottom-3 z-10 flex items-center justify-center gap-2 rounded-full bg-red-500/20 px-3 py-1.5 text-xs font-medium text-red-100 ring-1 ring-red-400/40 backdrop-blur">
+                        <FiMail className="animate-pulse" /> Waiting for email approval to delete
+                      </span>
+                    )}
                     {/* Hover veil */}
                     <span className="absolute inset-0 flex items-center justify-center bg-[#020817]/60 opacity-0 backdrop-blur-[2px] transition duration-300 group-hover:opacity-100">
                       <span className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-white ring-1 ring-white/20">
@@ -737,8 +760,15 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
                       <a href={fileUrl(d.path, true)} className="btn-press flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/5 py-2 text-xs text-gray-200 hover:bg-sky-500/15 hover:text-white">
                         <FiDownload /> Download
                       </a>
-                      <button onClick={() => remove(d)} aria-label={`Delete ${d.name}`} className="btn-press flex items-center justify-center rounded-lg bg-white/5 px-3 py-2 text-xs text-red-300 hover:bg-red-500/15">
-                        <FiTrash2 />
+                      <button
+                        onClick={() => remove(d)}
+                        disabled={pendingDel.includes(d.path)}
+                        aria-label={`Delete ${d.name}`}
+                        title={pendingDel.includes(d.path) ? "Waiting for email approval" : "Delete (needs email approval)"}
+                        className="btn-press flex items-center justify-center gap-1.5 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-400/20 hover:bg-red-500/20 disabled:opacity-50"
+                      >
+                        {pendingDel.includes(d.path) ? <FiMail className="animate-pulse" /> : <FiTrash2 />}
+                        <span className="hidden xs:inline">Delete</span>
                       </button>
                     </div>
                   </div>

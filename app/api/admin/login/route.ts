@@ -2,12 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { Resend } from "resend";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { checkCredentials, PENDING_COOKIE } from "@/lib/adminAuth";
+import { checkCredentials, clientInfo, esc, PENDING_COOKIE } from "@/lib/adminAuth";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
-
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 // Step 1: correct email + password -> email the owner an Approve / Reject link for this device.
 export async function POST(req: NextRequest) {
@@ -19,8 +16,7 @@ export async function POST(req: NextRequest) {
 
     const actionToken = randomUUID();
     const browserToken = randomUUID();
-    const device = (req.headers.get("user-agent") || "Unknown device").slice(0, 400);
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "Unknown";
+    const { device, ip, location, when } = clientInfo(req);
 
     const { data, error } = await supabaseAdmin
       .from("admin_logins")
@@ -33,7 +29,6 @@ export async function POST(req: NextRequest) {
     }
 
     const base = `${process.env.SITE_URL}/api/admin/approve?id=${data.id}&token=${actionToken}`;
-    const when = new Date().toLocaleString("en-GB", { timeZone: "Asia/Dhaka" });
     await resend.emails.send({
       from: "Admin Login <noreply@towfiqbinhasan.com>",
       to: process.env.ADMIN_EMAIL!,
@@ -42,15 +37,16 @@ export async function POST(req: NextRequest) {
         <div style="font-family: sans-serif; max-width: 500px;">
           <h2>Someone is logging in to your admin panel</h2>
           <p><strong>Device:</strong> ${esc(device)}</p>
+          <p><strong>Location:</strong> ${esc(location)}</p>
           <p><strong>IP:</strong> ${esc(ip)}</p>
-          <p><strong>Time:</strong> ${when} (Dhaka)</p>
+          <p><strong>Time:</strong> ${when}</p>
           <p>If this is not you, press Reject and change ADMIN_PASSWORD. Link valid for 10 minutes.</p>
           <div style="margin-top: 24px;">
             <a href="${base}&action=approve" style="background:#0ea5e9;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;margin-right:10px;">Approve</a>
             <a href="${base}&action=reject" style="background:#444;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;">Reject</a>
           </div>
         </div>`,
-      text: `Admin login attempt\n\nDevice: ${device}\nIP: ${ip}\nTime: ${when}\n\nApprove: ${base}&action=approve\nReject: ${base}&action=reject`,
+      text: `Admin login attempt\n\nDevice: ${device}\nLocation: ${location}\nIP: ${ip}\nTime: ${when}\n\nApprove: ${base}&action=approve\nReject: ${base}&action=reject`,
     });
 
     const res = NextResponse.json({ success: true });

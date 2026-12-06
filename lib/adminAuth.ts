@@ -5,7 +5,7 @@ import { SESSION_MINUTES } from "./adminDocs";
 export const SESSION_COOKIE = "admin_session";
 export const PENDING_COOKIE = "admin_pending";
 
-const sign = (v: string) =>
+export const sign = (v: string) =>
   createHmac("sha256", process.env.ADMIN_SESSION_SECRET!).update(v).digest("hex");
 
 // Hash first so lengths always match for timingSafeEqual.
@@ -41,4 +41,26 @@ export function startSession(res: NextResponse, exp: number) {
     path: "/",
     maxAge: SESSION_MINUTES * 60,
   });
+}
+
+export const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** Who is asking: browser, IP and Vercel's IP-based location (approximate, city level). */
+export function clientInfo(req: NextRequest) {
+  const h = (k: string) => {
+    const v = req.headers.get(k);
+    try {
+      return v ? decodeURIComponent(v) : "";
+    } catch {
+      return v || "";
+    }
+  };
+  const location = [h("x-vercel-ip-city"), h("x-vercel-ip-country-region"), h("x-vercel-ip-country")].filter(Boolean).join(", ");
+  return {
+    device: (req.headers.get("user-agent") || "Unknown device").slice(0, 400),
+    ip: req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "Unknown",
+    location: location || "Unknown",
+    when: new Date().toLocaleString("en-GB", { timeZone: "Asia/Dhaka" }) + " (Dhaka)",
+  };
 }
