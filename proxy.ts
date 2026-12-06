@@ -28,6 +28,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages only: not API routes, Next internals, or files (anything with a dot: images, icons, docs)
-  matcher: ["/((?!api|_next/static|_next/image|.*\\..*).*)"],
+  // Pages only: not API routes, the admin vault (classic layout only), Next internals, or files (anything with a dot: images, icons, docs)
+  matcher: ["/((?!api|admin|_next/static|_next/image|.*\\..*).*)"],
 };

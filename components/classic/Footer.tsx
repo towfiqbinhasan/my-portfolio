@@ -24,6 +24,7 @@ const more = [
   { name: "Photography", path: "/photography" },
   { name: "Filmography", path: "/filmography" },
   { name: "Activity", path: "/activity" },
+  { name: "Admin", path: "/admin" },
 ];
 
 const socials = [
