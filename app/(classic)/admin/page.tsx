@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Image from "next/image";
 import toast from "react-hot-toast";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
@@ -119,15 +120,48 @@ export default function AdminPage() {
   );
 }
 
+// The site logo inside a spinning gradient ring, same look as the page loader.
+function LogoSpinner({ size = 96, text }: { size?: number; text?: string }) {
+  const ring = size + 24;
+  return (
+    <div className="flex flex-col items-center gap-5">
+      <div className="relative flex items-center justify-center" style={{ width: ring, height: ring }}>
+        <motion.span
+          aria-hidden
+          className="absolute rounded-full bg-sky-500/40 blur-2xl"
+          style={{ width: size, height: size }}
+          animate={{ scale: [1, 1.18, 1], opacity: [0.35, 0.12, 0.35] }}
+          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <motion.span
+          aria-hidden
+          className="absolute inset-0 rounded-full"
+          style={{
+            background: "conic-gradient(from 0deg, transparent 0deg, rgba(14,165,233,0.15) 140deg, #0ea5e9 300deg, #22d3ee 360deg)",
+            WebkitMask: "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px))",
+            mask: "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px))",
+          }}
+          animate={{ rotate: 360 }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }}
+        />
+        <motion.div
+          className="relative overflow-hidden rounded-full shadow-2xl shadow-sky-500/40 ring-1 ring-white/10"
+          style={{ width: size, height: size }}
+          animate={{ scale: [1, 1.05, 1] }}
+          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <Image src="/logo.png" alt="Loading" fill sizes={`${size}px`} className="object-cover" priority />
+        </motion.div>
+      </div>
+      {text && <p className="text-[11px] uppercase tracking-[0.35em] text-gray-400">{text}</p>}
+    </div>
+  );
+}
+
 function Loading() {
   return (
-    <div className="flex flex-col items-center gap-4 py-32 text-gray-400">
-      <motion.span
-        className="h-10 w-10 rounded-full border-2 border-sky-400/20 border-t-sky-400"
-        animate={{ rotate: 360 }}
-        transition={{ repeat: Infinity, duration: 0.9, ease: "linear" }}
-      />
-      Checking access…
+    <div className="py-28">
+      <LogoSpinner text="Checking access" />
     </div>
   );
 }
@@ -265,8 +299,8 @@ function Waiting({ onCancel }: { onCancel: () => void }) {
             transition={{ repeat: Infinity, duration: 2.4, delay: i * 0.8, ease: "easeOut" }}
           />
         ))}
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-cyan-400 text-xl text-white shadow-[0_0_30px_rgba(14,165,233,0.6)]">
-          <FiSmartphone />
+        <span className="relative h-14 w-14 overflow-hidden rounded-full ring-2 ring-sky-400/60 shadow-[0_0_30px_rgba(14,165,233,0.6)]">
+          <Image src="/logo.png" alt="" fill sizes="56px" className="object-cover" />
         </span>
       </div>
       <ol className="space-y-3">
@@ -670,10 +704,8 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
 
       {/* Grid */}
       {docs === null ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className={`${card} h-72 animate-pulse`} />
-          ))}
+        <div className={`${card} py-16`}>
+          <LogoSpinner size={72} text="Loading documents" />
         </div>
       ) : shown.length === 0 ? (
         <motion.div
