@@ -1,25 +1,48 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
-  FiLock, FiMail, FiUploadCloud, FiEye, FiDownload, FiTrash2, FiX, FiLogOut, FiFileText, FiClock, FiShield,
+  FiLock, FiMail, FiUploadCloud, FiEye, FiEyeOff, FiDownload, FiTrash2, FiX, FiLogOut, FiFileText,
+  FiShield, FiSearch, FiCheck, FiSmartphone, FiFolder, FiHardDrive, FiLayers, FiImage,
 } from "react-icons/fi";
-import { DOC_CATEGORIES } from "@/lib/adminDocs";
+import { DOC_CATEGORIES, SESSION_MINUTES } from "@/lib/adminDocs";
 
 type Doc = { path: string; category: string; name: string; size: number; type: string; created: string };
 type Phase = "loading" | "login" | "waiting" | "admin";
+type Upload = { name: string; pct: number; index: number; total: number };
 
+const ease = [0.22, 1, 0.36, 1] as const;
 const fileUrl = (path: string, download = false) =>
   `/api/admin/file?path=${encodeURIComponent(path)}${download ? "&download=1" : ""}`;
 const isImage = (d: Doc) => d.type.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(d.name);
 const fmtSize = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 const label = (id: string) => DOC_CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
+// One accent per category, so cards are recognisable at a glance.
+const ACCENT: Record<string, string> = {
+  certificate: "#f59e0b", passport: "#818cf8", nid: "#34d399", psc: "#38bdf8", jsc: "#22d3ee",
+  ssc: "#60a5fa", hsc: "#a78bfa", varsity: "#c084fc", transcript: "#2dd4bf", "exam-permit": "#fb7185", other: "#94a3b8",
+};
+
 const card = "rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md";
 const input =
-  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition focus:border-sky-400/60 focus:bg-sky-500/5";
+  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition placeholder:text-gray-500 focus:border-sky-400/60 focus:bg-sky-500/5 focus:ring-4 focus:ring-sky-500/10";
 const btn =
   "btn-press inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-cyan-400 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_-12px_rgba(14,165,233,0.9)] disabled:opacity-50";
+
+// fetch() has no upload progress, XHR does.
+function putWithProgress(url: string, file: File, onPct: (p: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", url);
+    x.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    x.upload.onprogress = (e) => e.lengthComputable && onPct(Math.round((e.loaded / e.total) * 100));
+    x.onload = () => (x.status < 300 ? resolve() : reject(new Error(`Upload failed: ${file.name}`)));
+    x.onerror = () => reject(new Error(`Upload failed: ${file.name}`));
+    x.send(file);
+  });
+}
 
 export default function AdminPage() {
   const [phase, setPhase] = useState<Phase>("loading");
@@ -30,6 +53,7 @@ export default function AdminPage() {
     const r = await fetch("/api/admin/session", { cache: "no-store" }).then((r) => r.json()).catch(() => ({ status: "none" }));
     if (r.status === "admin") {
       setExp(r.exp);
+      setNow(Date.now());
       setPhase("admin");
     } else if (r.status === "pending") setPhase("waiting");
     else {
@@ -45,7 +69,7 @@ export default function AdminPage() {
   }, []);
 
   // Stable, so the vault doesn't refetch on every clock tick.
-  const expire = useCallback(() => logout("Session ended (20 minutes). Log in again."), [logout]);
+  const expire = useCallback(() => logout(`Session ended (${SESSION_MINUTES} minutes). Log in again.`), [logout]);
 
   // First load: check once. Waiting for the email approval: poll every 3 s.
   useEffect(() => {
@@ -65,31 +89,65 @@ export default function AdminPage() {
   }, [phase, exp, expire]);
 
   return (
-    <main className="relative mx-auto min-h-[80vh] max-w-6xl px-4 py-10 sm:px-6">
-      {phase === "loading" && <p className="py-32 text-center text-gray-400">Checking access…</p>}
-      {phase === "login" && <Login onSent={() => setPhase("waiting")} />}
-      {phase === "waiting" && <Waiting onCancel={() => logout()} />}
-      {phase === "admin" && <Vault left={Math.max(0, exp - now)} onLogout={() => logout()} onExpired={expire} />}
-    </main>
+    <MotionConfig reducedMotion="user">
+      <main className="relative mx-auto min-h-[80vh] max-w-6xl px-4 py-10 sm:px-6">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={phase}
+            initial={{ opacity: 0, y: 24, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -16, filter: "blur(6px)" }}
+            transition={{ duration: 0.45, ease }}
+          >
+            {phase === "loading" && <Loading />}
+            {phase === "login" && <Login onSent={() => setPhase("waiting")} />}
+            {phase === "waiting" && <Waiting onCancel={() => logout()} />}
+            {phase === "admin" && <Vault left={Math.max(0, exp - now)} onLogout={() => logout()} onExpired={expire} />}
+          </motion.div>
+        </AnimatePresence>
+      </main>
+    </MotionConfig>
   );
 }
 
-function Shell({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+function Loading() {
   return (
-    <div className={`${card} relative mx-auto mt-8 max-w-md overflow-hidden p-8 sm:mt-16`}>
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/70 to-transparent" />
+    <div className="flex flex-col items-center gap-4 py-32 text-gray-400">
+      <motion.span
+        className="h-10 w-10 rounded-full border-2 border-sky-400/20 border-t-sky-400"
+        animate={{ rotate: 360 }}
+        transition={{ repeat: Infinity, duration: 0.9, ease: "linear" }}
+      />
+      Checking access…
+    </div>
+  );
+}
+
+function Shell({ icon, title, sub, children }: { icon: React.ReactNode; title: string; sub: string; children: React.ReactNode }) {
+  return (
+    <div className={`${card} relative mx-auto mt-6 max-w-md overflow-hidden p-8 shadow-[0_30px_80px_-30px_rgba(14,165,233,0.45)] sm:mt-14`}>
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/80 to-transparent" />
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-40"
-        style={{ background: "radial-gradient(ellipse 70% 100% at 50% 0%, rgba(14,165,233,0.16), transparent 70%)" }}
+        className="pointer-events-none absolute inset-x-0 top-0 h-48"
+        style={{ background: "radial-gradient(ellipse 70% 100% at 50% 0%, rgba(14,165,233,0.2), transparent 70%)" }}
       />
       <div className="relative">
-        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/15 text-2xl text-sky-300 ring-1 ring-sky-400/30">
-          {icon}
+        {/* Icon with a slowly turning gradient ring */}
+        <div className="relative mx-auto mb-5 h-16 w-16">
+          <span
+            aria-hidden
+            className="hero-badge-spin absolute -inset-[2px] rounded-[18px]"
+            style={{ background: "conic-gradient(from 0deg, transparent, #38bdf8, #22d3ee, transparent 60%)" }}
+          />
+          <span className="relative flex h-full w-full items-center justify-center rounded-2xl bg-[#071226] text-2xl text-sky-300">
+            {icon}
+          </span>
         </div>
-        <h1 className="mb-6 text-center text-2xl font-bold">
-          <span className="bg-gradient-to-r from-sky-400 to-cyan-400 bg-clip-text text-transparent">{title}</span>
+        <h1 className="text-center text-2xl font-bold">
+          <span className="bg-gradient-to-r from-sky-400 to-cyan-300 bg-clip-text text-transparent">{title}</span>
         </h1>
+        <p className="mb-7 mt-1.5 text-center text-sm text-gray-400">{sub}</p>
         {children}
       </div>
     </div>
@@ -99,7 +157,9 @@ function Shell({ icon, title, children }: { icon: React.ReactNode; title: string
 function Login({ onSent }: { onSent: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState(0);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -110,52 +170,168 @@ function Login({ onSent }: { onSent: () => void }) {
       body: JSON.stringify({ email, password }),
     }).then((r) => r.json()).catch(() => ({ success: false, message: "Network error." }));
     setBusy(false);
-    if (!r.success) return toast.error(r.message || "Login failed.");
+    if (!r.success) {
+      setShake((s) => s + 1);
+      return toast.error(r.message || "Login failed.");
+    }
     toast.success("Approval email sent.");
     onSent();
   }
 
   return (
-    <Shell icon={<FiLock />} title="Admin Login">
-      <form onSubmit={submit} className="space-y-4">
+    <Shell icon={<FiLock />} title="Admin Login" sub="Private area. Owner access only.">
+      <motion.form
+        key={shake}
+        onSubmit={submit}
+        className="space-y-4"
+        animate={shake ? { x: [0, -10, 10, -6, 6, 0] } : undefined}
+        transition={{ duration: 0.4 }}
+      >
         <label className="block">
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.15em] text-sky-300">Email</span>
-          <input className={input} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <span className="relative block">
+            <FiMail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+            <input className={`${input} pl-11`} type="email" autoComplete="username" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </span>
         </label>
         <label className="block">
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.15em] text-sky-300">Password</span>
-          <input className={input} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <span className="relative block">
+            <FiLock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+            <input
+              className={`${input} px-11`}
+              type={show ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShow((s) => !s)}
+              aria-label={show ? "Hide password" : "Show password"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-gray-400 hover:text-white"
+            >
+              {show ? <FiEyeOff /> : <FiEye />}
+            </button>
+          </span>
         </label>
-        <button className={`${btn} w-full`} disabled={busy}>
-          {busy ? "Checking…" : "Log in"}
+        <button className={`${btn} btn-shine mt-2 w-full py-3`} disabled={busy}>
+          {busy ? (
+            <motion.span
+              className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white"
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
+            />
+          ) : (
+            <FiShield />
+          )}
+          {busy ? "Checking…" : "Log in securely"}
         </button>
-        <p className="text-center text-xs text-gray-400">Every login needs approval from the owner&apos;s email.</p>
-      </form>
+        <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-xs text-gray-500">
+          <FiSmartphone /> Every login must be approved from the owner&apos;s email.
+        </p>
+      </motion.form>
     </Shell>
   );
 }
 
 function Waiting({ onCancel }: { onCancel: () => void }) {
+  const steps = [
+    { text: "Password checked", done: true },
+    { text: "Approval email sent with this device's details", done: true },
+    { text: "Press Approve in the email", done: false },
+  ];
   return (
-    <Shell icon={<FiMail className="animate-pulse" />} title="Check your email">
-      <p className="text-center text-sm leading-relaxed text-gray-300">
-        An approval request with this device&apos;s details was sent to the admin email. Press <strong className="text-white">Approve</strong> there and this page opens by itself.
-      </p>
-      <div className="mt-6 flex items-center justify-center gap-2 text-xs text-sky-300">
-        <span className="h-2 w-2 animate-ping rounded-full bg-sky-400" /> Waiting for approval…
+    <Shell icon={<FiMail />} title="Check your email" sub="This page opens by itself after you approve.">
+      {/* Radar pulse */}
+      <div className="relative mx-auto mb-7 flex h-24 w-24 items-center justify-center">
+        {[0, 1, 2].map((i) => (
+          <motion.span
+            key={i}
+            className="absolute inset-0 rounded-full border border-sky-400/50"
+            initial={{ scale: 0.4, opacity: 0.8 }}
+            animate={{ scale: 1.4, opacity: 0 }}
+            transition={{ repeat: Infinity, duration: 2.4, delay: i * 0.8, ease: "easeOut" }}
+          />
+        ))}
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-cyan-400 text-xl text-white shadow-[0_0_30px_rgba(14,165,233,0.6)]">
+          <FiSmartphone />
+        </span>
       </div>
-      <button onClick={onCancel} className="mx-auto mt-6 block text-xs text-gray-400 underline hover:text-white">
-        Cancel
+      <ol className="space-y-3">
+        {steps.map((s, i) => (
+          <motion.li
+            key={s.text}
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 + i * 0.15, ease }}
+            className="flex items-center gap-3 text-sm"
+          >
+            <span
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
+                s.done ? "bg-emerald-500/20 text-emerald-300" : "bg-sky-500/20 text-sky-300"
+              }`}
+            >
+              {s.done ? <FiCheck /> : <span className="h-1.5 w-1.5 animate-ping rounded-full bg-sky-300" />}
+            </span>
+            <span className={s.done ? "text-gray-400" : "font-medium text-white"}>{s.text}</span>
+          </motion.li>
+        ))}
+      </ol>
+      <button onClick={onCancel} className="mx-auto mt-8 block text-xs text-gray-500 underline-offset-4 hover:text-white hover:underline">
+        Cancel and go back
       </button>
     </Shell>
+  );
+}
+
+function TimerRing({ left }: { left: number }) {
+  const total = SESSION_MINUTES * 60_000;
+  const r = 18;
+  const c = 2 * Math.PI * r;
+  const low = left < 120_000;
+  const mins = Math.floor(left / 60000);
+  const secs = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");
+  return (
+    <div
+      className={`flex items-center gap-3 rounded-full border py-1.5 pl-1.5 pr-4 ${low ? "border-red-400/40 bg-red-500/10" : "border-white/10 bg-white/[0.03]"}`}
+      title="Session time left"
+    >
+      <svg width="44" height="44" viewBox="0 0 44 44" className="-rotate-90" aria-hidden>
+        <circle cx="22" cy="22" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="4" />
+        <circle
+          cx="22" cy="22" r={r} fill="none" strokeWidth="4" strokeLinecap="round"
+          stroke={low ? "#f87171" : "url(#timerGrad)"}
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - left / total)}
+          style={{ transition: "stroke-dashoffset 1s linear" }}
+        />
+        <defs>
+          <linearGradient id="timerGrad">
+            <stop offset="0%" stopColor="#0ea5e9" />
+            <stop offset="100%" stopColor="#22d3ee" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <div className="leading-tight">
+        <p className={`font-mono text-base font-semibold ${low ? "text-red-300" : "text-white"}`}>
+          {mins}:{secs}
+        </p>
+        <p className="text-[10px] uppercase tracking-widest text-gray-500">Session</p>
+      </div>
+    </div>
   );
 }
 
 function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => void; onExpired: () => void }) {
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [filter, setFilter] = useState("all");
+  const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>(DOC_CATEGORIES[0].id);
-  const [uploading, setUploading] = useState("");
+  const [upload, setUpload] = useState<Upload | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [viewing, setViewing] = useState<Doc | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -180,21 +356,24 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
     load();
   }, [load]);
 
-  async function upload(files: FileList | null) {
-    if (!files?.length) return;
-    for (const file of Array.from(files)) {
-      setUploading(file.name);
+  async function uploadFiles(files: FileList | null) {
+    if (!files?.length || upload) return;
+    const list = Array.from(files);
+    let ok = 0;
+    for (const [index, file] of list.entries()) {
+      setUpload({ name: file.name, pct: 0, index, total: list.length });
       try {
         const { signedUrl } = await api("POST", { category, fileName: file.name });
-        const put = await fetch(signedUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type || "application/octet-stream" } });
-        if (!put.ok) throw new Error(`Upload failed: ${file.name}`);
-        toast.success(`Uploaded ${file.name}`);
+        await putWithProgress(signedUrl, file, (pct) => setUpload((u) => u && { ...u, pct }));
+        ok++;
       } catch (e) {
         toast.error((e as Error).message);
       }
     }
-    setUploading("");
+    setUpload(null);
     if (fileInput.current) fileInput.current.value = "";
+    if (ok) toast.success(`${ok} file${ok > 1 ? "s" : ""} uploaded to ${label(category)}`);
+    setFilter(category);
     load();
   }
 
@@ -209,127 +388,274 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
     }
   }
 
-  const shown = docs?.filter((d) => filter === "all" || d.category === filter) ?? [];
-  const mins = Math.floor(left / 60000);
-  const secs = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (docs ?? []).filter((d) => (filter === "all" || d.category === filter) && (!q || d.name.toLowerCase().includes(q)));
+  }, [docs, filter, query]);
+
+  const stats = [
+    { icon: FiLayers, label: "Documents", value: docs ? String(docs.length) : "–" },
+    { icon: FiHardDrive, label: "Storage used", value: docs ? fmtSize(docs.reduce((s, d) => s + d.size, 0)) : "–" },
+    {
+      icon: FiFolder,
+      label: "Categories filled",
+      value: docs ? `${new Set(docs.map((d) => d.category)).size} / ${DOC_CATEGORIES.length}` : "–",
+    },
+  ];
 
   return (
     <div>
       {/* Header */}
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-sky-300">
             <FiShield /> Private vault
           </p>
-          <h1 className="mt-1 text-3xl font-bold">
-            <span className="bg-gradient-to-r from-sky-400 to-cyan-400 bg-clip-text text-transparent">My Documents</span>
+          <h1 className="mt-1.5 text-3xl font-bold sm:text-4xl">
+            Welcome back, <span className="bg-gradient-to-r from-sky-400 to-cyan-300 bg-clip-text text-transparent">Towfiq</span>
           </h1>
+          <p className="mt-1 text-sm text-gray-400">Your certificates and personal documents, in one safe place.</p>
         </div>
         <div className="flex items-center gap-3">
-          <span
-            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-mono text-sm ${
-              left < 120_000 ? "border-red-400/40 bg-red-500/10 text-red-300" : "border-white/10 bg-white/[0.03] text-gray-200"
-            }`}
-            title="Session time left"
+          <TimerRing left={left} />
+          <button
+            onClick={onLogout}
+            className="btn-press inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-gray-200 hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-200"
           >
-            <FiClock /> {mins}:{secs}
-          </span>
-          <button onClick={onLogout} className="btn-press inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-sm text-gray-200 hover:border-sky-400/40 hover:bg-sky-500/10">
             <FiLogOut /> Log out
           </button>
         </div>
       </div>
 
-      {/* Upload */}
-      <div className={`${card} mb-8 p-5 sm:p-6`}>
-        <div className="flex flex-col gap-4 md:flex-row md:items-center">
-          <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${input} md:w-64`} aria-label="Category">
-            {DOC_CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id} className="bg-[#0c1d3d]">
-                {c.label}
-              </option>
-            ))}
-          </select>
-          <label
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              upload(e.dataTransfer.files);
-            }}
-            className="flex flex-1 cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed border-sky-400/30 bg-sky-500/[0.04] px-4 py-4 text-sm text-gray-300 transition hover:border-sky-400/70 hover:bg-sky-500/10"
+      {/* Stats */}
+      <div className="mb-6 grid grid-cols-1 gap-3 xs:grid-cols-3">
+        {stats.map((s, i) => (
+          <motion.div
+            key={s.label}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 + i * 0.08, ease }}
+            className={`${card} flex items-center gap-3 p-4`}
           >
-            <FiUploadCloud className="text-xl text-sky-300" />
-            {uploading ? `Uploading ${uploading}…` : "Click or drop PDF / image files here"}
-            <input ref={fileInput} type="file" multiple accept="application/pdf,image/*" className="sr-only" disabled={!!uploading} onChange={(e) => upload(e.target.files)} />
-          </label>
-        </div>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/20">
+              <s.icon />
+            </span>
+            <div>
+              <p className="text-lg font-bold text-white">{s.value}</p>
+              <p className="text-xs text-gray-400">{s.label}</p>
+            </div>
+          </motion.div>
+        ))}
       </div>
 
-      {/* Category filter */}
-      <div className="scrollbar-hide mb-6 flex gap-2 overflow-x-auto pb-1">
-        {[{ id: "all", label: "All" }, ...DOC_CATEGORIES].map((c) => {
-          const count = c.id === "all" ? docs?.length : docs?.filter((d) => d.category === c.id).length;
-          const active = filter === c.id;
-          return (
-            <button
-              key={c.id}
-              onClick={() => setFilter(c.id)}
-              className={`btn-press shrink-0 rounded-full border px-4 py-1.5 text-sm transition ${
-                active ? "border-sky-400/60 bg-sky-500/20 text-white" : "border-white/10 bg-white/[0.03] text-gray-300 hover:text-white"
-              }`}
+      {/* Upload */}
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.3, ease }}
+        className={`${card} mb-8 p-4 sm:p-5`}
+      >
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="font-semibold text-white">Upload documents</h2>
+          <label className="flex items-center gap-2 text-sm text-gray-400">
+            Save to
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-white outline-none focus:border-sky-400/60"
             >
-              {c.label} <span className="ml-1 text-xs text-sky-300">{count ?? "·"}</span>
-            </button>
-          );
-        })}
+              {DOC_CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id} className="bg-[#0c1d3d]">
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <motion.label
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            uploadFiles(e.dataTransfer.files);
+          }}
+          animate={{ scale: dragging ? 1.015 : 1 }}
+          className={`relative flex cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed px-4 py-9 text-center transition-colors ${
+            dragging ? "border-sky-400 bg-sky-500/15" : "border-sky-400/25 bg-sky-500/[0.04] hover:border-sky-400/60 hover:bg-sky-500/10"
+          } ${upload ? "pointer-events-none" : ""}`}
+        >
+          {upload ? (
+            <div className="w-full max-w-md">
+              <p className="mb-2 truncate text-sm text-white">
+                Uploading <span className="font-semibold">{upload.name}</span>
+                {upload.total > 1 && <span className="text-gray-400"> ({upload.index + 1} of {upload.total})</span>}
+              </p>
+              <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                <motion.div
+                  className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-300"
+                  animate={{ width: `${upload.pct}%` }}
+                  transition={{ ease: "easeOut" }}
+                />
+              </div>
+              <p className="mt-1.5 font-mono text-xs text-sky-300">{upload.pct}%</p>
+            </div>
+          ) : (
+            <>
+              <motion.span
+                animate={{ y: [0, -6, 0] }}
+                transition={{ repeat: Infinity, duration: 2.2, ease: "easeInOut" }}
+                className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/25 to-cyan-400/10 text-3xl text-sky-300 ring-1 ring-sky-400/30"
+              >
+                <FiUploadCloud />
+              </motion.span>
+              <p className="text-sm font-medium text-white">
+                {dragging ? "Drop to upload" : <>Drag files here or <span className="text-sky-300 underline underline-offset-4">browse</span></>}
+              </p>
+              <p className="text-xs text-gray-500">PDF, JPG, PNG, WEBP · up to 50 MB each · into {label(category)}</p>
+            </>
+          )}
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            accept="application/pdf,image/*"
+            className="sr-only"
+            disabled={!!upload}
+            onChange={(e) => uploadFiles(e.target.files)}
+          />
+        </motion.label>
+      </motion.div>
+
+      {/* Search + category filter */}
+      <div className="mb-6 space-y-4">
+        <div className="relative max-w-sm">
+          <FiSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+          <input className={`${input} py-2.5 pl-11`} placeholder="Search by file name…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {[{ id: "all", label: "All" }, ...DOC_CATEGORIES].map((c) => {
+            const count = c.id === "all" ? docs?.length : docs?.filter((d) => d.category === c.id).length;
+            const active = filter === c.id;
+            return (
+              <button
+                key={c.id}
+                onClick={() => setFilter(c.id)}
+                className={`btn-press relative rounded-full border px-4 py-1.5 text-sm transition-colors ${
+                  active ? "border-sky-400/60 text-white" : "border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:text-white"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="activeChip"
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-sky-500/30 to-cyan-400/20"
+                    transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                  />
+                )}
+                <span className="relative">
+                  {c.label} <span className="ml-1 text-xs text-sky-300">{count ?? "·"}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Grid */}
       {docs === null ? (
-        <p className="py-16 text-center text-gray-400">Loading documents…</p>
-      ) : shown.length === 0 ? (
-        <p className={`${card} py-16 text-center text-gray-400`}>No documents here yet.</p>
-      ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((d) => (
-            <div key={d.path} className={`${card} group overflow-hidden transition hover:-translate-y-1 hover:border-sky-400/40`}>
-              <button onClick={() => setViewing(d)} className="relative block aspect-[4/3] w-full overflow-hidden bg-black/30" aria-label={`View ${d.name}`}>
-                {isImage(d) ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- private signed URL, next/image can't optimise it
-                  <img src={fileUrl(d.path)} alt={d.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                ) : (
-                  <span className="flex h-full w-full flex-col items-center justify-center gap-2 text-sky-300">
-                    <FiFileText className="text-5xl" />
-                    <span className="text-xs font-semibold tracking-widest">PDF</span>
-                  </span>
-                )}
-                <span className="absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-xs text-sky-200 backdrop-blur">{label(d.category)}</span>
-              </button>
-              <div className="p-4">
-                <p className="truncate text-sm font-semibold text-white" title={d.name}>
-                  {d.name}
-                </p>
-                <p className="mt-0.5 text-xs text-gray-400">
-                  {fmtSize(d.size)} · {new Date(d.created).toLocaleDateString()}
-                </p>
-                <div className="mt-3 flex gap-2">
-                  <button onClick={() => setViewing(d)} className="btn-press flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/5 py-2 text-xs text-gray-200 hover:bg-sky-500/15">
-                    <FiEye /> View
-                  </button>
-                  <a href={fileUrl(d.path, true)} className="btn-press flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/5 py-2 text-xs text-gray-200 hover:bg-sky-500/15">
-                    <FiDownload /> Download
-                  </a>
-                  <button onClick={() => remove(d)} aria-label={`Delete ${d.name}`} className="btn-press flex items-center justify-center rounded-lg bg-white/5 px-3 py-2 text-xs text-red-300 hover:bg-red-500/15">
-                    <FiTrash2 />
-                  </button>
-                </div>
-              </div>
-            </div>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={`${card} h-72 animate-pulse`} />
           ))}
         </div>
+      ) : shown.length === 0 ? (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`${card} flex flex-col items-center gap-3 py-16 text-center`}>
+          <motion.span
+            animate={{ y: [0, -8, 0], rotate: [0, -4, 4, 0] }}
+            transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+            className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5 text-3xl text-sky-300/70 ring-1 ring-white/10"
+          >
+            <FiFolder />
+          </motion.span>
+          <p className="font-medium text-white">{query ? "Nothing matches your search" : "No documents here yet"}</p>
+          <p className="text-sm text-gray-400">{query ? "Try another name." : "Upload your first file above."}</p>
+        </motion.div>
+      ) : (
+        <motion.div layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <AnimatePresence mode="popLayout">
+            {shown.map((d, i) => {
+              const accent = ACCENT[d.category] ?? "#38bdf8";
+              return (
+                <motion.div
+                  key={d.path}
+                  layout
+                  initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
+                  transition={{ delay: Math.min(i * 0.05, 0.4), ease }}
+                  whileHover={{ y: -6 }}
+                  className={`${card} group overflow-hidden transition-[border-color,box-shadow] duration-300 hover:border-sky-400/40 hover:shadow-[0_20px_50px_-20px_rgba(14,165,233,0.5)]`}
+                >
+                  <button onClick={() => setViewing(d)} className="relative block aspect-[4/3] w-full overflow-hidden bg-black/30" aria-label={`View ${d.name}`}>
+                    {isImage(d) ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- private signed URL, next/image can't optimise it
+                      <img src={fileUrl(d.path)} alt={d.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
+                    ) : (
+                      <span
+                        className="flex h-full w-full flex-col items-center justify-center gap-3"
+                        style={{ background: `radial-gradient(circle at 50% 40%, ${accent}33, transparent 70%)`, color: accent }}
+                      >
+                        <FiFileText className="text-6xl transition duration-500 group-hover:-translate-y-1 group-hover:scale-110" />
+                        <span className="rounded-md px-2 py-0.5 text-[11px] font-bold tracking-widest ring-1" style={{ boxShadow: `inset 0 0 0 1px ${accent}55` }}>
+                          PDF
+                        </span>
+                      </span>
+                    )}
+                    {/* Hover veil */}
+                    <span className="absolute inset-0 flex items-center justify-center bg-[#020817]/60 opacity-0 backdrop-blur-[2px] transition duration-300 group-hover:opacity-100">
+                      <span className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-white ring-1 ring-white/20">
+                        <FiEye /> Open
+                      </span>
+                    </span>
+                    <span
+                      className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 text-xs text-white backdrop-blur"
+                      style={{ boxShadow: `inset 0 0 0 1px ${accent}66` }}
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ background: accent }} />
+                      {label(d.category)}
+                    </span>
+                  </button>
+                  <div className="p-4">
+                    <p className="flex items-center gap-2 truncate text-sm font-semibold text-white" title={d.name}>
+                      {isImage(d) ? <FiImage className="shrink-0 text-gray-400" /> : <FiFileText className="shrink-0 text-gray-400" />}
+                      <span className="truncate">{d.name}</span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-gray-400">
+                      {fmtSize(d.size)} · {new Date(d.created).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+                    </p>
+                    <div className="mt-3 flex gap-2">
+                      <button onClick={() => setViewing(d)} className="btn-press flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/5 py-2 text-xs text-gray-200 hover:bg-sky-500/15 hover:text-white">
+                        <FiEye /> View
+                      </button>
+                      <a href={fileUrl(d.path, true)} className="btn-press flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/5 py-2 text-xs text-gray-200 hover:bg-sky-500/15 hover:text-white">
+                        <FiDownload /> Download
+                      </a>
+                      <button onClick={() => remove(d)} aria-label={`Delete ${d.name}`} className="btn-press flex items-center justify-center rounded-lg bg-white/5 px-3 py-2 text-xs text-red-300 hover:bg-red-500/15">
+                        <FiTrash2 />
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+        </motion.div>
       )}
 
-      {viewing && <Viewer doc={viewing} onClose={() => setViewing(null)} />}
+      <AnimatePresence>{viewing && <Viewer doc={viewing} onClose={() => setViewing(null)} />}</AnimatePresence>
     </div>
   );
 }
@@ -346,26 +672,51 @@ function Viewer({ doc, onClose }: { doc: Doc; onClose: () => void }) {
   }, [onClose]);
 
   return (
-    <div role="dialog" aria-modal aria-label={doc.name} className="fixed inset-0 z-[100] flex flex-col bg-[#020817]/95 backdrop-blur-md">
-      <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-        <p className="truncate text-sm font-semibold">{doc.name}</p>
+    <motion.div
+      role="dialog"
+      aria-modal
+      aria-label={doc.name}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[100] flex flex-col bg-[#020817]/95 backdrop-blur-md"
+    >
+      <motion.div
+        initial={{ y: -20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ delay: 0.05, ease }}
+        className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3"
+      >
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{doc.name}</p>
+          <p className="text-xs text-gray-400">
+            {label(doc.category)} · {fmtSize(doc.size)}
+          </p>
+        </div>
         <div className="flex shrink-0 gap-2">
           <a href={fileUrl(doc.path, true)} className={btn}>
-            <FiDownload /> Download
+            <FiDownload /> <span className="hidden xs:inline">Download</span>
           </a>
           <button onClick={onClose} aria-label="Close" className="btn-press rounded-full border border-white/10 bg-white/5 p-2.5 text-lg hover:bg-white/10">
             <FiX />
           </button>
         </div>
-      </div>
-      <div className="flex min-h-0 flex-1 items-center justify-center p-2 sm:p-4">
+      </motion.div>
+      <motion.div
+        initial={{ scale: 0.94, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.96, opacity: 0 }}
+        transition={{ duration: 0.35, ease }}
+        className="flex min-h-0 flex-1 items-center justify-center p-2 sm:p-4"
+        onClick={(e) => e.target === e.currentTarget && onClose()}
+      >
         {isImage(doc) ? (
           // eslint-disable-next-line @next/next/no-img-element -- private signed URL
-          <img src={fileUrl(doc.path)} alt={doc.name} className="max-h-full max-w-full rounded-lg object-contain" />
+          <img src={fileUrl(doc.path)} alt={doc.name} className="max-h-full max-w-full rounded-lg object-contain shadow-2xl" />
         ) : (
           <iframe src={fileUrl(doc.path)} title={doc.name} className="h-full w-full rounded-lg bg-white" />
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
