@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { isAdmin } from "@/lib/adminAuth";
-import { DOC_CATEGORIES, DOCS_BUCKET, isCategory, isDocPath } from "@/lib/adminDocs";
+import { DOC_FOLDERS, DOCS_BUCKET, isDocPath, isFolder } from "@/lib/adminDocs";
 
 const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-// List every document, grouped by category folder.
+// List every document, grouped by folder.
 export async function GET(req: NextRequest) {
   if (!isAdmin(req)) return unauthorized();
   const lists = await Promise.all(
-    DOC_CATEGORIES.map(async ({ id }) => {
+    DOC_FOLDERS.map(async ({ id }) => {
       const { data, error } = await supabaseAdmin.storage
         .from(DOCS_BUCKET)
         .list(id, { limit: 1000, sortBy: { column: "created_at", order: "desc" } });
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (!isAdmin(req)) return unauthorized();
   const { category, fileName } = await req.json();
-  if (!isCategory(category) || typeof fileName !== "string" || !fileName.trim()) {
+  if (!isFolder(category) || typeof fileName !== "string" || !fileName.trim()) {
     return NextResponse.json({ error: "Bad category or file name." }, { status: 400 });
   }
   const safe = fileName.trim().replace(/[^\w.\- ]+/g, "_").replace(/\s+/g, "-").slice(-120);

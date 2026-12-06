@@ -5,8 +5,10 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   FiLock, FiMail, FiUploadCloud, FiEye, FiEyeOff, FiDownload, FiTrash2, FiX, FiLogOut, FiFileText,
   FiShield, FiSearch, FiCheck, FiSmartphone, FiFolder, FiHardDrive, FiLayers, FiImage,
+  FiAward, FiGlobe, FiCreditCard, FiBookOpen, FiBook, FiGrid, FiArchive,
 } from "react-icons/fi";
-import { DOC_CATEGORIES, SESSION_MINUTES } from "@/lib/adminDocs";
+import type { IconType } from "react-icons";
+import { DOC_CATEGORIES, DOC_FOLDERS, SESSION_MINUTES } from "@/lib/adminDocs";
 
 type Doc = { path: string; category: string; name: string; size: number; type: string; created: string };
 type Phase = "loading" | "login" | "waiting" | "admin";
@@ -17,13 +19,19 @@ const fileUrl = (path: string, download = false) =>
   `/api/admin/file?path=${encodeURIComponent(path)}${download ? "&download=1" : ""}`;
 const isImage = (d: Doc) => d.type.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(d.name);
 const fmtSize = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
-const label = (id: string) => DOC_CATEGORIES.find((c) => c.id === id)?.label ?? id;
+const folderOf = (id: string) => DOC_FOLDERS.find((f) => f.id === id);
+const label = (folderId: string) => folderOf(folderId)?.label ?? folderId;
 
-// One accent per category, so cards are recognisable at a glance.
+// One accent and icon per category, so tabs and cards are recognisable at a glance.
 const ACCENT: Record<string, string> = {
   certificate: "#f59e0b", passport: "#818cf8", nid: "#34d399", psc: "#38bdf8", jsc: "#22d3ee",
-  ssc: "#60a5fa", hsc: "#a78bfa", varsity: "#c084fc", transcript: "#2dd4bf", "exam-permit": "#fb7185", other: "#94a3b8",
+  ssc: "#60a5fa", hsc: "#a78bfa", varsity: "#c084fc", other: "#94a3b8",
 };
+const CAT_ICON: Record<string, IconType> = {
+  all: FiGrid, certificate: FiAward, passport: FiGlobe, nid: FiCreditCard, psc: FiBookOpen, jsc: FiBookOpen,
+  ssc: FiBookOpen, hsc: FiBookOpen, varsity: FiBook, other: FiArchive,
+};
+const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
 const card = "rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md";
 const input =
@@ -327,9 +335,10 @@ function TimerRing({ left }: { left: number }) {
 
 function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => void; onExpired: () => void }) {
   const [docs, setDocs] = useState<Doc[] | null>(null);
-  const [filter, setFilter] = useState("all");
+  const [cat, setCat] = useState("all");
+  const [sub, setSub] = useState("all");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<string>(DOC_CATEGORIES[0].id);
+  const [category, setCategory] = useState<string>(DOC_FOLDERS[0].id); // upload target folder
   const [upload, setUpload] = useState<Upload | null>(null);
   const [dragging, setDragging] = useState(false);
   const [viewing, setViewing] = useState<Doc | null>(null);
@@ -373,8 +382,16 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
     setUpload(null);
     if (fileInput.current) fileInput.current.value = "";
     if (ok) toast.success(`${ok} file${ok > 1 ? "s" : ""} uploaded to ${label(category)}`);
-    setFilter(category);
+    selectTab(folderOf(category)!.cat, folderOf(category)!.sub || "all");
     load();
+  }
+
+  // Opening a tab also points the upload box at that folder.
+  function selectTab(nextCat: string, nextSub = "all") {
+    setCat(nextCat);
+    setSub(nextSub);
+    const c = DOC_CATEGORIES.find((x) => x.id === nextCat);
+    if (c) setCategory(c.subs ? `${c.id}-${nextSub === "all" ? c.subs[0].id : nextSub}` : c.id);
   }
 
   async function remove(d: Doc) {
@@ -390,16 +407,26 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (docs ?? []).filter((d) => (filter === "all" || d.category === filter) && (!q || d.name.toLowerCase().includes(q)));
-  }, [docs, filter, query]);
+    return (docs ?? []).filter((d) => {
+      const f = folderOf(d.category);
+      return (cat === "all" || f?.cat === cat) && (sub === "all" || f?.sub === sub) && (!q || d.name.toLowerCase().includes(q));
+    });
+  }, [docs, cat, sub, query]);
+
+  const countIn = (c: string, s = "all") =>
+    docs?.filter((d) => {
+      const f = folderOf(d.category);
+      return (c === "all" || f?.cat === c) && (s === "all" || f?.sub === s);
+    }).length;
+  const subs = DOC_CATEGORIES.find((c) => c.id === cat)?.subs;
 
   const stats = [
     { icon: FiLayers, label: "Documents", value: docs ? String(docs.length) : "–" },
     { icon: FiHardDrive, label: "Storage used", value: docs ? fmtSize(docs.reduce((s, d) => s + d.size, 0)) : "–" },
     {
       icon: FiFolder,
-      label: "Categories filled",
-      value: docs ? `${new Set(docs.map((d) => d.category)).size} / ${DOC_CATEGORIES.length}` : "–",
+      label: "Folders filled",
+      value: docs ? `${new Set(docs.map((d) => d.category)).size} / ${DOC_FOLDERS.length}` : "–",
     },
   ];
 
@@ -464,11 +491,21 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
               onChange={(e) => setCategory(e.target.value)}
               className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-white outline-none focus:border-sky-400/60"
             >
-              {DOC_CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id} className="bg-[#0c1d3d]">
-                  {c.label}
-                </option>
-              ))}
+              {DOC_CATEGORIES.map((c) =>
+                c.subs ? (
+                  <optgroup key={c.id} label={c.label} className="bg-[#0c1d3d]">
+                    {c.subs.map((s) => (
+                      <option key={s.id} value={`${c.id}-${s.id}`} className="bg-[#0c1d3d]">
+                        {c.label} · {s.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : (
+                  <option key={c.id} value={c.id} className="bg-[#0c1d3d]">
+                    {c.label}
+                  </option>
+                )
+              )}
             </select>
           </label>
         </div>
@@ -536,32 +573,77 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
           <FiSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
           <input className={`${input} py-2.5 pl-11`} placeholder="Search by file name…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/* Main tabs: equal-size grid, so rows line up */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {[{ id: "all", label: "All" }, ...DOC_CATEGORIES].map((c) => {
-            const count = c.id === "all" ? docs?.length : docs?.filter((d) => d.category === c.id).length;
-            const active = filter === c.id;
+            const Icon = CAT_ICON[c.id] ?? FiFolder;
+            const active = cat === c.id;
             return (
               <button
                 key={c.id}
-                onClick={() => setFilter(c.id)}
-                className={`btn-press relative rounded-full border px-4 py-1.5 text-sm transition-colors ${
+                onClick={() => selectTab(c.id)}
+                aria-pressed={active}
+                className={`btn-press relative flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm transition-colors ${
                   active ? "border-sky-400/60 text-white" : "border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:text-white"
                 }`}
               >
                 {active && (
                   <motion.span
-                    layoutId="activeChip"
-                    className="absolute inset-0 rounded-full bg-gradient-to-r from-sky-500/30 to-cyan-400/20"
-                    transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                    layoutId="activeTab"
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-500/25 to-cyan-400/15 shadow-[0_0_28px_-8px_rgba(14,165,233,0.7)]"
+                    transition={spring}
                   />
                 )}
-                <span className="relative">
-                  {c.label} <span className="ml-1 text-xs text-sky-300">{count ?? "·"}</span>
+                <span className="relative flex min-w-0 items-center gap-2">
+                  <Icon className="shrink-0" style={{ color: active ? "#7dd3fc" : ACCENT[c.id] ?? "#94a3b8" }} />
+                  <span className="truncate">{c.label}</span>
+                </span>
+                <span className={`relative rounded-full px-2 py-0.5 text-xs ${active ? "bg-sky-400/20 text-sky-200" : "bg-white/5 text-sky-300"}`}>
+                  {countIn(c.id) ?? "·"}
                 </span>
               </button>
             );
           })}
         </div>
+
+        {/* Sub tabs slide open for PSC / JSC / SSC / HSC / Varsity / NID */}
+        <AnimatePresence initial={false}>
+          {subs && (
+            <motion.div
+              key="subs"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.3, ease }}
+              className="overflow-hidden"
+            >
+              <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-white/[0.02] p-1.5 sm:flex sm:flex-wrap sm:items-center">
+                {[{ id: "all", label: `All ${DOC_CATEGORIES.find((c) => c.id === cat)?.label}` }, ...subs].map((s, i) => {
+                  const active = sub === s.id;
+                  return (
+                    <motion.button
+                      key={`${cat}-${s.id}`}
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.04, ease }}
+                      onClick={() => selectTab(cat, s.id)}
+                      aria-pressed={active}
+                      className={`btn-press relative flex items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-left text-sm transition-colors sm:justify-start ${
+                        active ? "text-white" : "text-gray-400 hover:bg-white/5 hover:text-white"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span layoutId="activeSub" className="absolute inset-0 rounded-xl bg-sky-500/20 ring-1 ring-sky-400/50" transition={spring} />
+                      )}
+                      <span className="relative">{s.label}</span>
+                      <span className="relative text-xs text-sky-300">{countIn(cat, s.id) ?? "·"}</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Grid */}
@@ -572,7 +654,13 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
           ))}
         </div>
       ) : shown.length === 0 ? (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`${card} flex flex-col items-center gap-3 py-16 text-center`}>
+        <motion.div
+          key={`empty-${cat}-${sub}`}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease }}
+          className={`${card} flex flex-col items-center gap-3 py-16 text-center`}
+        >
           <motion.span
             animate={{ y: [0, -8, 0], rotate: [0, -4, 4, 0] }}
             transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
@@ -581,13 +669,19 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
             <FiFolder />
           </motion.span>
           <p className="font-medium text-white">{query ? "Nothing matches your search" : "No documents here yet"}</p>
-          <p className="text-sm text-gray-400">{query ? "Try another name." : "Upload your first file above."}</p>
+          <p className="text-sm text-gray-400">{query ? "Try another name." : `Upload a file above. It goes to ${label(category)}.`}</p>
         </motion.div>
       ) : (
-        <motion.div layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <motion.div
+          key={`grid-${cat}-${sub}`}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease }}
+          className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+        >
           <AnimatePresence mode="popLayout">
             {shown.map((d, i) => {
-              const accent = ACCENT[d.category] ?? "#38bdf8";
+              const accent = ACCENT[folderOf(d.category)?.cat ?? ""] ?? "#38bdf8";
               return (
                 <motion.div
                   key={d.path}
