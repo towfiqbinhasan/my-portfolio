@@ -7,6 +7,7 @@ import { DOC_FOLDERS, DOCS_BUCKET, isDocPath, isFolder } from "@/lib/adminDocs";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+const safeName = (n: string) => n.trim().replace(/[^\w.\- ]+/g, "_").replace(/\s+/g, "-").slice(-120);
 
 // List every document, grouped by folder.
 export async function GET(req: NextRequest) {
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest) {
   if (!isFolder(category) || typeof fileName !== "string" || !fileName.trim()) {
     return NextResponse.json({ error: "Bad category or file name." }, { status: 400 });
   }
-  const safe = fileName.trim().replace(/[^\w.\- ]+/g, "_").replace(/\s+/g, "-").slice(-120);
+  const safe = safeName(fileName);
   const path = `${category}/${Date.now()}-${safe}`;
   const { data, error } = await supabaseAdmin.storage.from(DOCS_BUCKET).createSignedUploadUrl(path);
   if (error || !data) {
@@ -89,4 +90,27 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Could not send the approval email." }, { status: 500 });
   }
   return NextResponse.json({ pending: true });
+}
+
+// Rename: keeps the folder and upload-time prefix; the old extension stays if the new name has none.
+export async function PATCH(req: NextRequest) {
+  if (!isAdmin(req)) return unauthorized();
+  const { path, name } = await req.json().catch(() => ({}));
+  if (!isDocPath(path) || typeof name !== "string" || !name.trim()) {
+    return NextResponse.json({ error: "Give the file a name." }, { status: 400 });
+  }
+  const [folder, file] = path.split("/");
+  const prefix = file.match(/^\d+-/)?.[0] ?? "";
+  const ext = file.match(/\.[\w]+$/)?.[0] ?? "";
+  let next = safeName(name);
+  if (ext && !/\.[\w]+$/.test(next)) next += ext;
+  const to = `${folder}/${prefix}${next}`;
+  if (!isDocPath(to)) return NextResponse.json({ error: "That name isn't allowed." }, { status: 400 });
+  if (to === path) return NextResponse.json({ path });
+  const { error } = await supabaseAdmin.storage.from(DOCS_BUCKET).move(path, to);
+  if (error) {
+    console.error(error);
+    return NextResponse.json({ error: /exist/i.test(error.message) ? "A file with that name already exists." : "Could not rename." }, { status: 400 });
+  }
+  return NextResponse.json({ path: to });
 }

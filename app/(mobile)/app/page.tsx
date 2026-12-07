@@ -333,6 +333,7 @@ function Documents({ onExpired }: { onExpired: () => void }) {
   const [viewing, setViewing] = useState<Doc | null>(null);
   const [menu, setMenu] = useState<Doc | null>(null);
   const [managing, setManaging] = useState(false);
+  const [renaming, setRenaming] = useState<{ doc: Doc; name: string } | null>(null);
   const api = useCallback((method: string, body?: unknown) => adminFetch("/api/admin/docs", onExpired, method, body), [onExpired]);
   const load = useCallback(() => api("GET").then((d) => setDocs(d.docs)).catch((e) => toast.error(e.message)), [api]);
   useEffect(() => {
@@ -343,6 +344,18 @@ function Documents({ onExpired }: { onExpired: () => void }) {
     () => (docs ?? []).filter((d) => cat === "all" || DOC_FOLDERS.find((f) => f.id === d.category)?.cat === cat),
     [docs, cat]
   );
+
+  async function rename() {
+    if (!renaming?.name.trim()) return;
+    try {
+      await api("PATCH", { path: renaming.doc.path, name: renaming.name });
+      toast.success("Renamed");
+      setRenaming(null);
+      load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
 
   async function requestDelete(d: Doc) {
     setMenu(null);
@@ -486,7 +499,32 @@ function Documents({ onExpired }: { onExpired: () => void }) {
             <p className="truncate px-6 pb-2 text-sm text-gray-400">{menu.name}</p>
             <SheetItem icon={<FiEye />} label="Open" onClick={() => (isImage(menu) ? (setViewing(menu), setMenu(null)) : (location.href = fileUrl(menu.path)))} />
             <SheetItem icon={<FiDownload />} label="Download" onClick={() => (location.href = fileUrl(menu.path, true))} />
+            <SheetItem icon={<FiEdit3 />} label="Rename" onClick={() => (setRenaming({ doc: menu, name: menu.name }), setMenu(null))} />
             <SheetItem icon={<FiTrash2 />} label="Delete (needs email approval)" danger onClick={() => requestDelete(menu)} />
+          </BottomSheet>
+        )}
+        {renaming && (
+          <BottomSheet onClose={() => setRenaming(null)}>
+            <form
+              className="px-6"
+              onSubmit={(e) => {
+                e.preventDefault();
+                rename();
+              }}
+            >
+              <h2 className="text-[22px] font-medium">Rename</h2>
+              <input
+                autoFocus
+                value={renaming.name}
+                onChange={(e) => setRenaming({ ...renaming, name: e.target.value })}
+                aria-label="New file name"
+                className="mt-5 h-14 w-full rounded-xl border bg-transparent px-4 text-[15px] text-white outline-none focus:border-2 focus:border-sky-400"
+                style={{ borderColor: C.outline }}
+              />
+              <button className={`mt-5 flex h-14 w-full items-center justify-center rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 text-[15px] font-semibold text-[#00131f] ${ripple}`}>
+                Save name
+              </button>
+            </form>
           </BottomSheet>
         )}
         {managing && docs && (

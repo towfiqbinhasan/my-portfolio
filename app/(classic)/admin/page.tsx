@@ -375,6 +375,21 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
   const [pendingDel, setPendingDel] = useState<string[]>([]); // paths waiting for email approval
   const [view, setView] = useState<"vault" | "content" | "approvals">("vault");
   const [managing, setManaging] = useState(false);
+  const [renaming, setRenaming] = useState<{ path: string; name: string } | null>(null);
+
+  async function rename() {
+    if (!renaming) return;
+    const doc = docs?.find((x) => x.path === renaming.path);
+    if (!doc || !renaming.name.trim() || renaming.name.trim() === doc.name) return setRenaming(null);
+    try {
+      await api("PATCH", { path: renaming.path, name: renaming.name });
+      toast.success("Renamed");
+      setRenaming(null);
+      load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
   const [waiting, setWaiting] = useState(0); // approvals count badge
   const inApp = typeof navigator !== "undefined" && navigator.userAgent.includes(APP_UA);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -838,10 +853,30 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
                     </span>
                   </button>
                   <div className="p-4">
-                    <p className="flex items-center gap-2 truncate text-sm font-semibold text-white" title={d.name}>
-                      {isImage(d) ? <FiImage className="shrink-0 text-gray-400" /> : <FiFileText className="shrink-0 text-gray-400" />}
-                      <span className="truncate">{d.name}</span>
-                    </p>
+                    {renaming?.path === d.path ? (
+                      <input
+                        autoFocus
+                        className={`${input} py-1.5 text-sm`}
+                        value={renaming.name}
+                        onChange={(e) => setRenaming({ path: d.path, name: e.target.value })}
+                        onKeyDown={(e) => (e.key === "Enter" ? rename() : e.key === "Escape" && setRenaming(null))}
+                        onBlur={rename}
+                        aria-label="New file name"
+                      />
+                    ) : (
+                      <p className="flex items-center gap-2 text-sm font-semibold text-white" title={d.name}>
+                        {isImage(d) ? <FiImage className="shrink-0 text-gray-400" /> : <FiFileText className="shrink-0 text-gray-400" />}
+                        <span className="truncate">{d.name}</span>
+                        <button
+                          onClick={() => setRenaming({ path: d.path, name: d.name })}
+                          aria-label={`Rename ${d.name}`}
+                          title="Rename"
+                          className="btn-press ml-auto shrink-0 rounded-md p-1 text-gray-400 hover:bg-white/10 hover:text-white"
+                        >
+                          <FiEdit3 />
+                        </button>
+                      </p>
+                    )}
                     <p className="mt-0.5 text-xs text-gray-400">
                       {fmtSize(d.size)} · {new Date(d.created).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
                     </p>
