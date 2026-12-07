@@ -21,7 +21,6 @@ import {
   FiMap,
   FiFilm,
   FiUsers,
-  FiLock,
 } from "react-icons/fi";
 
 const primaryLinks = [
