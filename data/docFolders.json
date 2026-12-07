@@ -136,6 +136,10 @@
       {
         "id": "degree-completion",
         "label": "Degree Completion"
+      },
+      {
+        "id": "moi",
+        "label": "MOI"
       }
     ]
   },
