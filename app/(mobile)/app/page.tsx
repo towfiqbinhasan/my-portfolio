@@ -78,7 +78,7 @@ export default function AdminApp() {
 function Logo({ size }: { size: number }) {
   return (
     <span className="relative block overflow-hidden rounded-full ring-2 ring-sky-400/40" style={{ width: size, height: size, boxShadow: "0 0 40px -6px rgba(56,189,248,0.6)" }}>
-      <Image src="/icon.png" alt="Towfiq Bin Hasan" fill sizes={`${size}px`} className="object-cover" priority />
+      <Image src="/logo.png" alt="Towfiq Bin Hasan" fill sizes={`${size}px`} className="object-cover" priority />
     </span>
   );
 }
