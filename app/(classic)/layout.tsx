@@ -23,9 +23,9 @@ export default function RootLayout({
       <body>
        <PageLoader /> 
        <ResearchBackground />
-       <ChatBot />
+       <div data-chrome="chat"><ChatBot /></div>
        <ButtonEffects />
-  <Navbar />
+  <div data-chrome><Navbar /></div>
   <Toaster
     position="top-center"
     toastOptions={{
@@ -36,8 +36,8 @@ export default function RootLayout({
       },
     }}
   />
-  <div className="pt-20 min-h-screen">{children}</div>
-  <Footer />
+  <div className="site-main pt-20 min-h-screen">{children}</div>
+  <div data-chrome><Footer /></div>
 </body>
     </html>
   );

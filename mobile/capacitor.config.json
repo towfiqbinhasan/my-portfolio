@@ -6,9 +6,13 @@
   "appendUserAgent": "TowfiqAdminApp",
   "server": {
     "url": "https://www.towfiqbinhasan.com/admin",
-    "allowNavigation": ["www.towfiqbinhasan.com", "towfiqbinhasan.com"]
+    "allowNavigation": [
+      "www.towfiqbinhasan.com",
+      "towfiqbinhasan.com"
+    ]
   },
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "force"
   }
 }

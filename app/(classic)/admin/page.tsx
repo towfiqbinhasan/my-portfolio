@@ -76,6 +76,14 @@ export default function AdminPage() {
     setPhase("login");
   }, []);
 
+  // Admin look: no chatbot; inside the Android app also no site navbar/footer.
+  useEffect(() => {
+    const c = document.documentElement.classList;
+    c.add("in-admin");
+    if (navigator.userAgent.includes(APP_UA)) c.add("in-app");
+    return () => c.remove("in-admin", "in-app");
+  }, []);
+
   // Stable, so the vault doesn't refetch on every clock tick.
   const expire = useCallback(() => logout(`Session ended (${SESSION_MINUTES} minutes). Log in again.`), [logout]);
 
@@ -98,7 +106,7 @@ export default function AdminPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="relative mx-auto min-h-[80vh] max-w-6xl px-4 py-10 sm:px-6">
+      <main className="relative mx-auto min-h-[80vh] max-w-6xl px-4 pb-32 pt-6 sm:px-6 sm:py-10">
         <AnimatePresence mode="wait">
           <motion.div
             key={phase}
@@ -490,15 +498,20 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
   return (
     <div>
       {/* Header */}
-      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+      <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex items-center gap-4">
+          <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl shadow-[0_0_30px_-6px_rgba(14,165,233,0.7)] ring-1 ring-sky-400/40 sm:h-16 sm:w-16">
+            <Image src="/logo.png" alt="" fill sizes="64px" className="object-cover" priority />
+          </span>
+          <div className="min-w-0">
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-sky-300">
             <FiShield /> Private vault
           </p>
-          <h1 className="mt-1.5 text-3xl font-bold sm:text-4xl">
+          <h1 className="mt-1 text-2xl font-bold sm:text-4xl">
             Welcome back, <span className="bg-gradient-to-r from-sky-400 to-cyan-300 bg-clip-text text-transparent">Towfiq</span>
           </h1>
-          <p className="mt-1 text-sm text-gray-400">Your documents, website content and approvals, in one safe place.</p>
+          <p className="mt-1 hidden text-sm text-gray-400 xs:block">Your documents, website content and approvals, in one safe place.</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <TimerRing left={left} />
@@ -517,7 +530,10 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
       </div>
 
       {/* Main sections */}
-      <div className="mb-6 grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-white/[0.02] p-1.5">
+      <div
+        className="fixed inset-x-3 bottom-3 z-[150] grid grid-cols-3 gap-1 rounded-3xl border border-white/10 bg-[#071226]/90 p-1.5 shadow-[0_20px_60px_-10px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:static sm:mb-6 sm:gap-1.5 sm:rounded-2xl sm:bg-white/[0.02] sm:shadow-none"
+        style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+      >
         {([
           { id: "vault", label: "Vault", icon: FiShield },
           { id: "content", label: "Website", icon: FiEdit3 },
@@ -527,17 +543,17 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
             key={t.id}
             onClick={() => setView(t.id)}
             aria-pressed={view === t.id}
-            className={`btn-press relative flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm transition-colors ${
+            className={`btn-press relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 text-[11px] font-medium transition-colors sm:flex-row sm:gap-2 sm:rounded-xl sm:py-2.5 sm:text-sm ${
               view === t.id ? "text-white" : "text-gray-400 hover:text-white"
             }`}
           >
             {view === t.id && (
               <motion.span layoutId="mainView" className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-500/25 to-cyan-400/15 ring-1 ring-sky-400/50" transition={spring} />
             )}
-            <t.icon className="relative" />
+            <t.icon className="relative text-lg sm:text-base" />
             <span className="relative">{t.label}</span>
             {t.id === "approvals" && waiting > 0 && (
-              <span className="relative rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white">{waiting}</span>
+              <span className="absolute right-[22%] top-1 rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white sm:relative sm:right-auto sm:top-auto sm:text-[11px]">{waiting}</span>
             )}
           </button>
         ))}

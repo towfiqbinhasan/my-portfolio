@@ -13,6 +13,11 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Dark bars to match the site -->
+        <item name="android:statusBarColor">#020817</item>
+        <item name="android:navigationBarColor">#020817</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/appBackground</item>
     </style>
 
 

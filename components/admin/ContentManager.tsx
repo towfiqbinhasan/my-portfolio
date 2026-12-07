@@ -5,7 +5,10 @@ import toast from "react-hot-toast";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   FiPlus, FiEdit2, FiTrash2, FiArrowUp, FiArrowDown, FiX, FiSave, FiUpload, FiFileText, FiRefreshCw,
+  FiHome, FiBookOpen, FiBriefcase, FiCode, FiFolder, FiMic, FiBook, FiAward, FiMap, FiFilm, FiCamera, FiCpu, FiStar,
+  FiUsers, FiSettings,
 } from "react-icons/fi";
+import type { IconType } from "react-icons";
 import { CONTENT_SECTIONS, previewUrl } from "@/lib/contentSections";
 import { getIcon, iconMap } from "@/lib/iconMap";
 import { adminFetch, btn, card, ease, ghostBtn, input } from "./ui";
@@ -13,6 +16,12 @@ import { adminFetch, btn, card, ease, ghostBtn, input } from "./ui";
 const ICON_NAMES = Object.keys(iconMap);
 
 type Item = Record<string, unknown>;
+
+const SECTION_ICON: Record<string, IconType> = {
+  home: FiHome, qualification: FiBookOpen, experience: FiBriefcase, skills: FiCode, project: FiFolder,
+  conference: FiMic, journal: FiBook, certificate: FiAward, tour: FiMap, filmography: FiFilm,
+  photography: FiCamera, gadgets: FiCpu, highlighter: FiStar, activity: FiUsers, settings: FiSettings,
+};
 
 const isMediaPath = (v: unknown) => typeof v === "string" && /\.(png|jpe?g|webp|gif|svg|pdf)$/i.test(v);
 const isMediaKey = (k: string) => /image|logo|photo|poster|thumbnail|cover|pdf/i.test(k) && !/link|url/i.test(k);
@@ -119,9 +128,10 @@ export default function ContentManager({ onExpired }: { onExpired: () => void })
   return (
     <div className="space-y-5">
       {/* Section picker */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
         {CONTENT_SECTIONS.map((s) => {
           const active = s.id === section;
+          const Icon = SECTION_ICON[s.id];
           return (
             <button
               key={s.id}
@@ -131,13 +141,14 @@ export default function ContentManager({ onExpired }: { onExpired: () => void })
                 setArmed(null);
               }}
               aria-pressed={active}
-              className={`btn-press relative rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
+              className={`btn-press relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
                 active ? "border-sky-400/60 text-white" : "border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:text-white"
               }`}
             >
               {active && (
                 <motion.span layoutId="contentTab" className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-500/25 to-cyan-400/15" />
               )}
+              <Icon className={`relative shrink-0 ${active ? "text-sky-300" : "text-gray-500"}`} />
               <span className="relative">{s.label}</span>
             </button>
           );
@@ -146,11 +157,16 @@ export default function ContentManager({ onExpired }: { onExpired: () => void })
 
       <div className={`${card} p-4 sm:p-5`}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-lg text-sky-300 ring-1 ring-sky-400/20">
+              {createElement(SECTION_ICON[section])}
+            </span>
+            <div>
             <h2 className="font-semibold text-white">{label}</h2>
             <p className="text-xs text-gray-400">
-              {list ? `${list.length} item${list.length === 1 ? "" : "s"} · ` : ""}changes go live on the website after a short redeploy
+              {list ? `${list.length} item${list.length === 1 ? "" : "s"} · ` : ""}live on the website ~2 min after saving
             </p>
+            </div>
           </div>
           <div className="flex gap-2">
             <button
@@ -193,9 +209,10 @@ export default function ContentManager({ onExpired }: { onExpired: () => void })
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.97 }}
                       transition={{ duration: 0.25, ease }}
-                      className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-2.5"
+                      className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] p-2.5 transition-colors hover:border-sky-400/30 hover:bg-sky-500/[0.04]"
                     >
-                      <span className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white/5">
+                      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-sky-500/15 to-cyan-400/5 text-xl text-sky-300/70 ring-1 ring-white/10">
+                        {!thumb && createElement(SECTION_ICON[section])}
                         {thumb && (
                           // eslint-disable-next-line @next/next/no-img-element -- may not be deployed yet, read from GitHub
                           <img src={previewUrl(thumb)} alt="" className="h-full w-full object-cover" loading="lazy" />
