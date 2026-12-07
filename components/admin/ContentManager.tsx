@@ -489,8 +489,8 @@ function MediaField({
   }
   const isImg = /\.(png|jpe?g|webp|gif|svg)$/i.test(value);
   return (
-    <div className="flex items-center gap-3">
-      <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/5 text-2xl text-gray-500 ring-1 ring-white/10">
+    <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+      <span className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/5 text-3xl text-gray-500 ring-1 ring-white/10">
         {value && isImg ? (
           // eslint-disable-next-line @next/next/no-img-element -- may not be deployed yet, read from GitHub
           <img src={previewUrl(value)} alt="" className="h-full w-full object-cover" />
@@ -498,15 +498,22 @@ function MediaField({
           <a href={previewUrl(value)} target="_blank" rel="noreferrer" aria-label="Open file">
             <FiFileText />
           </a>
-        ) : null}
+        ) : (
+          <FiUpload />
+        )}
       </span>
       <div className="min-w-0 flex-1 space-y-2">
-        <input className={`${input} py-2 text-xs`} value={value} onChange={(e) => onChange(e.target.value)} placeholder="/uploads/… or https://…" />
-        <label className={`${ghostBtn} cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
+        <label className={`${btn} cursor-pointer px-4 py-2 text-xs ${busy ? "pointer-events-none opacity-60" : ""}`}>
           {busy ? <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <FiUpload />}
-          {busy ? "Uploading…" : value ? "Replace file" : "Upload file"}
+          {busy ? "Uploading…" : value ? (isImg ? "Change photo" : "Change file") : "Upload photo or PDF"}
           <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
+        {value && <p className="truncate text-[11px] text-gray-500" title={value}>{value.split("/").pop()}</p>}
+        {/* Rarely needed: paste a link instead of uploading */}
+        <details className="text-[11px] text-gray-500">
+          <summary className="cursor-pointer select-none hover:text-gray-300">Use a link instead</summary>
+          <input className={`${input} mt-2 py-2 text-xs`} value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://…" />
+        </details>
       </div>
     </div>
   );
