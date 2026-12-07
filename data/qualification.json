@@ -1,19 +1,19 @@
 [
   {
-    "degree": "Higher Secondary Certificate (HSC)",
-    "major": "Science",
-    "institute": "Pirganj Govt. College, Thakurgaon, Bangladesh",
-    "duration": "2019 - 2021",
-    "image": "/institutes/college.jpg",
-    "website": "https://www.pirganjgc.edu.bd/"
-  },
-  {
     "degree": "B.Sc. in Computer Science and Engineering",
     "major": "Major in Data Science",
     "institute": "American International University-Bangladesh (AIUB)",
     "duration": "2022 - Present",
     "image": "/institutes/aiub.jpg",
     "website": "https://aiub.edu"
+  },
+  {
+    "degree": "Higher Secondary Certificate (HSC)",
+    "major": "Science",
+    "institute": "Pirganj Govt. College, Thakurgaon, Bangladesh",
+    "duration": "2019 - 2021",
+    "image": "/institutes/college.jpg",
+    "website": "https://www.pirganjgc.edu.bd/"
   },
   {
     "degree": "Secondary School Certificate (SSC)",
