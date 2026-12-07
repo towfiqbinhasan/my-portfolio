@@ -1,3 +1,6 @@
+import { FiAward, FiGlobe, FiCreditCard, FiBookOpen, FiBook, FiGrid, FiArchive } from "react-icons/fi";
+import type { IconType } from "react-icons";
+
 // Shared admin look (vault, content editor, approvals).
 export const ease = [0.22, 1, 0.36, 1] as const;
 export const card = "rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md";
@@ -21,3 +24,13 @@ export async function adminFetch(url: string, onExpired: () => void, method = "G
   if (!r.ok) throw new Error(data.error || "Request failed.");
   return data;
 }
+
+// One accent and icon per document category, so tabs and cards are recognisable at a glance.
+export const ACCENT: Record<string, string> = {
+  certificate: "#f59e0b", passport: "#818cf8", nid: "#34d399", psc: "#38bdf8", jsc: "#22d3ee",
+  ssc: "#60a5fa", hsc: "#a78bfa", varsity: "#c084fc", other: "#94a3b8",
+};
+export const CAT_ICON: Record<string, IconType> = {
+  all: FiGrid, certificate: FiAward, passport: FiGlobe, nid: FiCreditCard, psc: FiBookOpen, jsc: FiBookOpen,
+  ssc: FiBookOpen, hsc: FiBookOpen, varsity: FiBook, other: FiArchive,
+};

@@ -22,6 +22,11 @@ const SECTION_ICON: Record<string, IconType> = {
   conference: FiMic, journal: FiBook, certificate: FiAward, tour: FiMap, filmography: FiFilm,
   photography: FiCamera, gadgets: FiCpu, highlighter: FiStar, activity: FiUsers, settings: FiSettings,
 };
+const SECTION_ACCENT: Record<string, string> = {
+  home: "#38bdf8", qualification: "#a78bfa", experience: "#f59e0b", skills: "#34d399", project: "#60a5fa",
+  conference: "#f472b6", journal: "#fb7185", certificate: "#fbbf24", tour: "#2dd4bf", filmography: "#f87171",
+  photography: "#e879f9", gadgets: "#94a3b8", highlighter: "#facc15", activity: "#4ade80", settings: "#cbd5e1",
+};
 
 const isMediaPath = (v: unknown) => typeof v === "string" && /\.(png|jpe?g|webp|gif|svg|pdf)$/i.test(v);
 const isMediaKey = (k: string) => /image|logo|photo|poster|thumbnail|cover|pdf/i.test(k) && !/link|url/i.test(k);
@@ -142,13 +147,17 @@ export default function ContentManager({ onExpired }: { onExpired: () => void })
               }}
               aria-pressed={active}
               className={`btn-press relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
-                active ? "border-sky-400/60 text-white" : "border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:text-white"
+                active ? "border-transparent text-white" : "border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:text-white"
               }`}
             >
               {active && (
-                <motion.span layoutId="contentTab" className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-500/25 to-cyan-400/15" />
+                <motion.span
+                  layoutId="contentTab"
+                  className="absolute inset-0 rounded-xl"
+                  style={{ background: `${SECTION_ACCENT[s.id]}26`, boxShadow: `inset 0 0 0 1px ${SECTION_ACCENT[s.id]}99, 0 6px 18px -8px ${SECTION_ACCENT[s.id]}` }}
+                />
               )}
-              <Icon className={`relative shrink-0 ${active ? "text-sky-300" : "text-gray-500"}`} />
+              <Icon className="relative shrink-0" style={{ color: SECTION_ACCENT[s.id] }} />
               <span className="relative">{s.label}</span>
             </button>
           );
@@ -158,7 +167,10 @@ export default function ContentManager({ onExpired }: { onExpired: () => void })
       <div className={`${card} p-4 sm:p-5`}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-lg text-sky-300 ring-1 ring-sky-400/20">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg"
+              style={{ background: `${SECTION_ACCENT[section]}22`, color: SECTION_ACCENT[section], boxShadow: `inset 0 0 0 1px ${SECTION_ACCENT[section]}44` }}
+            >
               {createElement(SECTION_ICON[section])}
             </span>
             <div>

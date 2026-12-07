@@ -7,12 +7,11 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   FiLock, FiMail, FiUploadCloud, FiEye, FiEyeOff, FiDownload, FiTrash2, FiX, FiLogOut, FiFileText,
   FiShield, FiSearch, FiCheck, FiSmartphone, FiFolder, FiHardDrive, FiLayers, FiImage,
-  FiAward, FiGlobe, FiCreditCard, FiBookOpen, FiBook, FiGrid, FiArchive, FiEdit3, FiBell,
+  FiEdit3, FiBell,
 } from "react-icons/fi";
-import type { IconType } from "react-icons";
 import { DOC_CATEGORIES, DOC_FOLDERS, SESSION_MINUTES } from "@/lib/adminDocs";
 import { APK_URL, APP_UA } from "@/lib/contentSections";
-import { btn, card, ease, input } from "@/components/admin/ui";
+import { ACCENT, btn, CAT_ICON, card, ease, input } from "@/components/admin/ui";
 import ContentManager from "@/components/admin/ContentManager";
 import Approvals from "@/components/admin/Approvals";
 
@@ -27,15 +26,6 @@ const fmtSize = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math
 const folderOf = (id: string) => DOC_FOLDERS.find((f) => f.id === id);
 const label = (folderId: string) => folderOf(folderId)?.label ?? folderId;
 
-// One accent and icon per category, so tabs and cards are recognisable at a glance.
-const ACCENT: Record<string, string> = {
-  certificate: "#f59e0b", passport: "#818cf8", nid: "#34d399", psc: "#38bdf8", jsc: "#22d3ee",
-  ssc: "#60a5fa", hsc: "#a78bfa", varsity: "#c084fc", other: "#94a3b8",
-};
-const CAT_ICON: Record<string, IconType> = {
-  all: FiGrid, certificate: FiAward, passport: FiGlobe, nid: FiCreditCard, psc: FiBookOpen, jsc: FiBookOpen,
-  ssc: FiBookOpen, hsc: FiBookOpen, varsity: FiBook, other: FiArchive,
-};
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
 

@@ -6,10 +6,10 @@ import toast from "react-hot-toast";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   FiLock, FiMail, FiEye, FiEyeOff, FiLogOut, FiFolder, FiEdit3, FiBell, FiPlus, FiFileText, FiDownload,
-  FiTrash2, FiX, FiCheck, FiSmartphone, FiUploadCloud, FiClock,
+  FiTrash2, FiX, FiSmartphone, FiUploadCloud, FiHardDrive, FiMoreVertical,
 } from "react-icons/fi";
 import { DOC_CATEGORIES, DOC_FOLDERS } from "@/lib/adminDocs";
-import { adminFetch } from "@/components/admin/ui";
+import { ACCENT, adminFetch, CAT_ICON } from "@/components/admin/ui";
 import ContentManager from "@/components/admin/ContentManager";
 import Approvals from "@/components/admin/Approvals";
 
@@ -23,6 +23,7 @@ const fileUrl = (path: string, download = false) => `/api/admin/file?path=${enco
 const isImage = (d: Doc) => d.type.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(d.name);
 const fmtSize = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 const folderLabel = (id: string) => DOC_FOLDERS.find((f) => f.id === id)?.label ?? id;
+const catOf = (d: Doc) => DOC_FOLDERS.find((f) => f.id === d.category)?.cat ?? "other";
 const ripple = "transition active:scale-[0.97] active:opacity-80";
 
 export default function AdminApp() {
@@ -187,50 +188,122 @@ const TABS: { id: Tab; label: string; icon: typeof FiFolder }[] = [
   { id: "approvals", label: "Approvals", icon: FiBell },
 ];
 
-function Main({ left, onLogout, onExpired }: { left: number; onLogout: () => void; onExpired: () => void }) {
-  const [tab, setTab] = useState<Tab>("docs");
-  const [waiting, setWaiting] = useState(0);
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
+
+// Small ring that empties as the 24-hour session runs out.
+function SessionRing({ left, total }: { left: number; total: number }) {
   const h = Math.floor(left / 3_600_000);
   const m = String(Math.floor((left % 3_600_000) / 60_000)).padStart(2, "0");
   const s = String(Math.floor((left % 60_000) / 1000)).padStart(2, "0");
   const low = left < 5 * 60_000;
+  const c = 2 * Math.PI * 9;
+  return (
+    <span
+      className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs ring-1 ${low ? "bg-red-500/15 text-red-200 ring-red-400/30" : "bg-white/[0.05] text-gray-200 ring-white/10"}`}
+      title="Session time left"
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" className="-rotate-90" aria-hidden>
+        <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+        <circle cx="12" cy="12" r="9" fill="none" strokeWidth="3" strokeLinecap="round" stroke={low ? "#f87171" : "url(#ringGrad)"} strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, left / total))} />
+        <defs>
+          <linearGradient id="ringGrad">
+            <stop offset="0%" stopColor="#0ea5e9" />
+            <stop offset="100%" stopColor="#22d3ee" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <span className="font-mono">{h ? `${h}h ${m}m` : `${m}:${s}`}</span>
+    </span>
+  );
+}
+
+function Main({ left, onLogout, onExpired }: { left: number; onLogout: () => void; onExpired: () => void }) {
+  const [tab, setTab] = useState<Tab>("docs");
+  const [waiting, setWaiting] = useState(0);
+  const current = TABS.find((t) => t.id === tab)!;
 
   return (
-    <div className="pb-28">
+    <div className="relative pb-36">
+      {/* Soft brand glow behind the header */}
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-64" style={{ background: "radial-gradient(ellipse 80% 100% at 50% 0%, rgba(14,165,233,0.22), transparent 70%)" }} />
+
       {/* Top app bar */}
-      <header className="sticky top-0 z-40 flex h-16 items-center gap-3 px-4 backdrop-blur-xl" style={{ background: "rgba(2,8,23,0.85)" }}>
-        <Logo size={36} />
-        <h1 className="flex-1 truncate text-[20px] font-medium">{TABS.find((t) => t.id === tab)!.label}</h1>
-        <span className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-xs ${low ? "bg-red-500/20 text-red-300" : "bg-white/[0.06] text-gray-300"}`} title="Session time left">
-          <FiClock /> {h ? `${h}h ${m}m` : `${m}:${s}`}
-        </span>
-        <button onClick={onLogout} aria-label="Log out" className={`rounded-full p-2.5 text-xl text-gray-300 ${ripple}`}>
-          <FiLogOut />
-        </button>
+      <header className="sticky top-0 z-40 px-4 pb-3 pt-3 backdrop-blur-xl" style={{ background: "linear-gradient(rgba(2,8,23,0.92), rgba(2,8,23,0.75))" }}>
+        <div className="flex items-center gap-3">
+          <Logo size={42} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs text-gray-400">{greeting()}, Towfiq</p>
+            <AnimatePresence mode="wait">
+              <motion.h1
+                key={tab}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2 }}
+                className="truncate bg-gradient-to-r from-white via-sky-100 to-sky-300 bg-clip-text text-[22px] font-bold leading-tight text-transparent"
+              >
+                {current.label}
+              </motion.h1>
+            </AnimatePresence>
+          </div>
+          <SessionRing left={left} total={24 * 3_600_000} />
+          <button onClick={onLogout} aria-label="Log out" className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.05] text-lg text-gray-300 ring-1 ring-white/10 ${ripple}`}>
+            <FiLogOut />
+          </button>
+        </div>
       </header>
 
-      <main className="px-4 pt-2">
+      <main className="relative px-4 pt-3">
         <div hidden={tab !== "approvals"}>
           <Approvals onExpired={onExpired} onCount={setWaiting} />
         </div>
-        {tab === "content" && <ContentManager onExpired={onExpired} />}
-        {tab === "docs" && <Documents onExpired={onExpired} />}
+        <AnimatePresence mode="wait">
+          {tab !== "approvals" && (
+            <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
+              {tab === "content" ? <ContentManager onExpired={onExpired} /> : <Documents onExpired={onExpired} />}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
 
-      {/* Bottom navigation bar (Material 3) */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-white/5 pt-3" style={{ background: C.surface, paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
+      {/* Floating tab bar: the active tab grows into a gradient pill with its name */}
+      <nav
+        className="fixed inset-x-4 z-40 flex gap-1 rounded-[28px] border border-white/10 p-1.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.9)] backdrop-blur-2xl"
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 14px)", background: "rgba(11,22,40,0.88)" }}
+      >
         {TABS.map((t) => {
           const active = tab === t.id;
           return (
-            <button key={t.id} onClick={() => setTab(t.id)} aria-pressed={active} className="flex flex-col items-center gap-1">
-              <span className="relative flex h-8 w-16 items-center justify-center">
-                {active && <motion.span layoutId="navPill" className="absolute inset-0 rounded-full bg-sky-400/20" transition={{ type: "spring", stiffness: 500, damping: 35 }} />}
-                <t.icon className={`relative text-[20px] ${active ? "text-sky-300" : "text-gray-400"}`} />
-                {t.id === "approvals" && waiting > 0 && (
-                  <span className="absolute right-2 top-0 min-w-4 rounded-full bg-red-500 px-1 text-center text-[10px] font-bold leading-4">{waiting}</span>
-                )}
-              </span>
-              <span className={`text-xs ${active ? "font-semibold text-white" : "text-gray-400"}`}>{t.label}</span>
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              aria-pressed={active}
+              aria-label={t.label}
+              className={`relative flex h-14 items-center justify-center gap-2 rounded-[22px] transition-[flex-grow] duration-300 ${active ? "flex-[1.8]" : "flex-1"}`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="navPill"
+                  className="absolute inset-0 rounded-[22px] bg-gradient-to-r from-sky-500 to-cyan-400 shadow-[0_8px_24px_-6px_rgba(14,165,233,0.8)]"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                />
+              )}
+              <motion.span animate={active ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={{ duration: 0.35 }} className="relative">
+                <t.icon className={`text-[21px] ${active ? "text-white" : "text-gray-400"}`} />
+              </motion.span>
+              {active && (
+                <motion.span initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="relative text-sm font-semibold text-white">
+                  {t.label}
+                </motion.span>
+              )}
+              {t.id === "approvals" && waiting > 0 && (
+                <span className="absolute right-[calc(50%-22px)] top-2 min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] font-bold leading-[18px] text-white ring-2 ring-[#0b1628]">
+                  {waiting}
+                </span>
+              )}
             </button>
           );
         })}
@@ -281,18 +354,39 @@ function Documents({ onExpired }: { onExpired: () => void }) {
 
   return (
     <div>
+      {/* Summary card */}
+      <div className="relative mb-4 overflow-hidden rounded-3xl p-5" style={{ background: "linear-gradient(135deg, #0369a1 0%, #0e7490 55%, #155e75 100%)" }}>
+        <span aria-hidden className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+        <span aria-hidden className="absolute -bottom-12 left-10 h-32 w-32 rounded-full bg-cyan-300/20 blur-2xl" />
+        <div className="relative flex items-center justify-between">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-widest text-sky-100/80">Private vault</p>
+            <p className="mt-1 text-3xl font-bold">{docs ? docs.length : "–"}</p>
+            <p className="text-sm text-sky-100/80">documents</p>
+          </div>
+          <div className="text-right">
+            <span className="ml-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-2xl backdrop-blur">
+              <FiHardDrive />
+            </span>
+            <p className="mt-2 text-sm font-semibold">{docs ? fmtSize(docs.reduce((n, d) => n + d.size, 0)) : "–"}</p>
+          </div>
+        </div>
+      </div>
+
       {/* Filter chips */}
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-3">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-4">
         {[{ id: "all", label: "All" }, ...DOC_CATEGORIES].map((c) => {
           const active = cat === c.id;
+          const Icon = CAT_ICON[c.id] ?? FiFolder;
+          const accent = ACCENT[c.id] ?? C.primary;
           return (
             <button
               key={c.id}
               onClick={() => setCat(c.id)}
-              className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm ${ripple} ${active ? "border-transparent bg-sky-400/20 text-sky-100" : "text-gray-300"}`}
-              style={active ? undefined : { borderColor: C.outline }}
+              className={`flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium ring-1 transition-colors ${ripple}`}
+              style={active ? { background: `${accent}2e`, color: "#fff", boxShadow: `inset 0 0 0 1px ${accent}88, 0 6px 18px -8px ${accent}` } : { background: C.surface, color: "#cbd5e1", boxShadow: `inset 0 0 0 1px ${C.outline}` }}
             >
-              {active && <FiCheck className="text-sm" />}
+              <Icon style={{ color: accent }} />
               {c.label}
             </button>
           );
@@ -314,32 +408,42 @@ function Documents({ onExpired }: { onExpired: () => void }) {
           <p className="text-sm">Tap + to upload.</p>
         </div>
       ) : (
-        <ul className="overflow-hidden rounded-2xl" style={{ background: C.surface }}>
-          {shown.map((d, i) => (
-            <li key={d.path} className={i ? "border-t border-white/5" : ""}>
-              <div className="flex items-center gap-3 px-3 py-3">
-                <button onClick={() => (isImage(d) ? setViewing(d) : (location.href = fileUrl(d.path)))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl text-xl text-sky-300" style={{ background: C.high }}>
+        <ul className="space-y-2.5">
+          {shown.map((d, i) => {
+            const accent = ACCENT[catOf(d)] ?? C.primary;
+            const Icon = CAT_ICON[catOf(d)] ?? FiFileText;
+            return (
+              <motion.li
+                key={d.path}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(i * 0.04, 0.3) }}
+                className="flex items-center gap-3 rounded-2xl p-2.5 ring-1 ring-white/[0.06]"
+                style={{ background: C.surface }}
+              >
+                <button onClick={() => (isImage(d) ? setViewing(d) : (location.href = fileUrl(d.path)))} className={`flex min-w-0 flex-1 items-center gap-3 text-left ${ripple}`}>
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl text-2xl" style={{ background: `${accent}22`, color: accent }}>
                     {isImage(d) ? (
                       // eslint-disable-next-line @next/next/no-img-element -- private signed URL
                       <img src={fileUrl(d.path)} alt="" loading="lazy" className="h-full w-full object-cover" />
                     ) : (
-                      <FiFileText />
+                      <Icon />
                     )}
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-[15px]">{d.name}</span>
-                    <span className="block truncate text-xs text-gray-400">
+                    <span className="block truncate text-[15px] font-medium">{d.name}</span>
+                    <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-gray-400">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: accent }} />
                       {folderLabel(d.category)} · {fmtSize(d.size)}
                     </span>
                   </span>
                 </button>
-                <button onClick={() => setMenu(d)} aria-label="More" className={`rounded-full p-2.5 text-lg text-gray-400 ${ripple}`}>
-                  ⋮
+                <button onClick={() => setMenu(d)} aria-label="More" className={`flex h-10 w-10 items-center justify-center rounded-full text-lg text-gray-400 ${ripple}`}>
+                  <FiMoreVertical />
                 </button>
-              </div>
-            </li>
-          ))}
+              </motion.li>
+            );
+          })}
         </ul>
       )}
 
@@ -349,8 +453,8 @@ function Documents({ onExpired }: { onExpired: () => void }) {
         animate={{ scale: 1 }}
         onClick={() => setSheet(true)}
         aria-label="Upload"
-        className={`fixed right-4 z-40 flex h-14 items-center gap-2 rounded-2xl bg-sky-400 px-5 text-[15px] font-semibold text-[#00131f] shadow-lg shadow-black/40 ${ripple}`}
-        style={{ bottom: "calc(env(safe-area-inset-bottom) + 96px)" }}
+        className={`fixed right-5 z-40 flex h-14 items-center gap-2 rounded-2xl bg-gradient-to-br from-sky-400 to-cyan-300 px-5 text-[15px] font-semibold text-[#00131f] shadow-[0_12px_30px_-8px_rgba(14,165,233,0.9)] ${ripple}`}
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 100px)" }}
       >
         <FiPlus className="text-xl" /> Upload
       </motion.button>
