@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { createElement, useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { AnimatePresence, motion } from "framer-motion";
@@ -7,7 +7,10 @@ import {
   FiPlus, FiEdit2, FiTrash2, FiArrowUp, FiArrowDown, FiX, FiSave, FiUpload, FiFileText, FiRefreshCw,
 } from "react-icons/fi";
 import { CONTENT_SECTIONS, previewUrl } from "@/lib/contentSections";
+import { getIcon, iconMap } from "@/lib/iconMap";
 import { adminFetch, btn, card, ease, ghostBtn, input } from "./ui";
+
+const ICON_NAMES = Object.keys(iconMap);
 
 type Item = Record<string, unknown>;
 
@@ -313,66 +316,15 @@ function ItemForm({
   item, section, saving, onSave, onExpired,
 }: { item: Item; section: string; saving: boolean; onSave: (it: Item) => void; onExpired: () => void }) {
   const [draft, setDraft] = useState<Item>(item);
-  // Nested lists/objects are edited as JSON text; parsed on save.
-  const [jsonText, setJsonText] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      Object.entries(item)
-        .filter(([, v]) => v && typeof v === "object" && !isStrings(v))
-        .map(([k, v]) => [k, JSON.stringify(v, null, 2)])
-    )
-  );
-  const set = (k: string, v: unknown) => setDraft((d) => ({ ...d, [k]: v }));
-
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const out = { ...draft };
-    for (const [k, t] of Object.entries(jsonText)) {
-      try {
-        out[k] = JSON.parse(t);
-      } catch {
-        return toast.error(`“${human(k)}” is not valid JSON.`);
-      }
-    }
-    onSave(out);
-  }
-
   return (
-    <form onSubmit={submit} className="space-y-4 pb-2">
-      {Object.entries(draft)
-        .filter(([k]) => k !== "id")
-        .map(([k, v]) => (
-          <label key={k} className="block">
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.15em] text-sky-300">{human(k)}</span>
-            {k in jsonText ? (
-              <>
-                <textarea
-                  className={`${input} min-h-40 font-mono text-xs`}
-                  value={jsonText[k]}
-                  onChange={(e) => setJsonText((j) => ({ ...j, [k]: e.target.value }))}
-                  spellCheck={false}
-                />
-                <span className="mt-1 block text-[11px] text-gray-500">Advanced field (JSON). Keep the brackets and quotes.</span>
-              </>
-            ) : typeof v === "boolean" ? (
-              <input type="checkbox" checked={v} onChange={(e) => set(k, e.target.checked)} className="h-5 w-5 accent-sky-500" />
-            ) : typeof v === "number" ? (
-              <input type="number" className={input} value={v} onChange={(e) => set(k, Number(e.target.value))} />
-            ) : isStrings(v) && (isMediaKey(k) || v.some(isMediaPath)) ? (
-              <MediaList values={v} section={section} onExpired={onExpired} onChange={(x) => set(k, x)} />
-            ) : isStrings(v) ? (
-              <>
-                <textarea className={`${input} min-h-24`} value={v.join("\n")} onChange={(e) => set(k, e.target.value.split("\n"))} />
-                <span className="mt-1 block text-[11px] text-gray-500">One per line.</span>
-              </>
-            ) : isMediaKey(k) || isMediaPath(v) ? (
-              <MediaField value={String(v ?? "")} section={section} onExpired={onExpired} onChange={(x) => set(k, x)} />
-            ) : isLongKey(k) || String(v ?? "").length > 80 ? (
-              <textarea className={`${input} min-h-32`} value={String(v ?? "")} onChange={(e) => set(k, e.target.value)} />
-            ) : (
-              <input className={input} value={String(v ?? "")} onChange={(e) => set(k, e.target.value)} />
-            )}
-          </label>
-        ))}
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(draft);
+      }}
+      className="space-y-4 pb-2"
+    >
+      <Fields obj={draft} ctx={{ section, onExpired }} onChange={setDraft} />
       <div className="sticky bottom-0 -mx-5 border-t border-white/10 bg-[#0a1428]/95 px-5 pt-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0">
         <button className={`${btn} w-full py-3`} disabled={saving}>
           {saving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <FiSave />}
@@ -380,6 +332,123 @@ function ItemForm({
         </button>
       </div>
     </form>
+  );
+}
+
+type Ctx = { section: string; onExpired: () => void };
+const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-[0.15em] text-sky-300";
+const isObjList = (v: unknown): v is Item[] => Array.isArray(v) && v.length > 0 && v.every((x) => x && typeof x === "object" && !Array.isArray(x));
+
+// Every key of an object as a labelled field; nested lists/objects get their own small forms.
+function Fields({ obj, ctx, onChange }: { obj: Item; ctx: Ctx; onChange: (o: Item) => void }) {
+  return (
+    <>
+      {Object.entries(obj)
+        .filter(([k]) => k !== "id")
+        .map(([k, v]) =>
+          v && typeof v === "object" && !isStrings(v) ? (
+            <div key={k}>
+              <span className={labelCls}>{human(k)}</span>
+              <Field k={k} v={v} ctx={ctx} onChange={(x) => onChange({ ...obj, [k]: x })} />
+            </div>
+          ) : (
+            <label key={k} className="block">
+              <span className={labelCls}>{human(k)}</span>
+              <Field k={k} v={v} ctx={ctx} onChange={(x) => onChange({ ...obj, [k]: x })} />
+            </label>
+          )
+        )}
+    </>
+  );
+}
+
+function Field({ k, v, ctx, onChange }: { k: string; v: unknown; ctx: Ctx; onChange: (v: unknown) => void }) {
+  if (typeof v === "boolean")
+    return <input type="checkbox" checked={v} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 accent-sky-500" />;
+  if (typeof v === "number") return <input type="number" className={input} value={v} onChange={(e) => onChange(Number(e.target.value))} />;
+  if (isObjList(v)) return <ObjectList items={v} ctx={ctx} onChange={onChange} />;
+  if (isStrings(v) && (isMediaKey(k) || v.some(isMediaPath)))
+    return <MediaList values={v} section={ctx.section} onExpired={ctx.onExpired} onChange={onChange} />;
+  if (Array.isArray(v))
+    return (
+      <>
+        <textarea className={`${input} min-h-24`} value={v.join("\n")} onChange={(e) => onChange(e.target.value.split("\n"))} />
+        <span className="mt-1 block text-[11px] text-gray-500">One per line.</span>
+      </>
+    );
+  if (v && typeof v === "object")
+    return (
+      <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+        <Fields obj={v as Item} ctx={ctx} onChange={onChange} />
+      </div>
+    );
+  const str = String(v ?? "");
+  if (/^icon$/i.test(k)) return <IconInput value={str} onChange={onChange} />;
+  if (/color/i.test(k))
+    return (
+      <span className="flex items-center gap-2">
+        <input type="color" value={/^#[0-9a-f]{6}$/i.test(str) ? str : "#38bdf8"} onChange={(e) => onChange(e.target.value)} className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border border-white/10 bg-transparent" />
+        <input className={input} value={str} onChange={(e) => onChange(e.target.value)} />
+      </span>
+    );
+  if (isMediaKey(k) || isMediaPath(v)) return <MediaField value={str} section={ctx.section} onExpired={ctx.onExpired} onChange={onChange} />;
+  if (isLongKey(k) || str.length > 80) return <textarea className={`${input} min-h-32`} value={str} onChange={(e) => onChange(e.target.value)} />;
+  return <input className={input} value={str} onChange={(e) => onChange(e.target.value)} />;
+}
+
+// A list like roles / socials / stats: one small card per entry.
+function ObjectList({ items, ctx, onChange }: { items: Item[]; ctx: Ctx; onChange: (v: Item[]) => void }) {
+  const swap = (i: number, j: number) => {
+    const n = [...items];
+    [n[i], n[j]] = [n[j], n[i]];
+    onChange(n);
+  };
+  return (
+    <div className="space-y-3">
+      {items.map((it, i) => (
+        <div key={i} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <p className="truncate text-sm font-medium text-white">
+              <span className="text-gray-500">{i + 1}.</span> {firstOf(it, [...TITLE_KEYS, "label", "key", "value"]) ?? ""}
+            </p>
+            <div className="flex shrink-0 gap-1">
+              <button type="button" onClick={() => swap(i, i - 1)} disabled={i === 0} className={`${ghostBtn} px-2`} aria-label="Move up">
+                <FiArrowUp />
+              </button>
+              <button type="button" onClick={() => swap(i, i + 1)} disabled={i === items.length - 1} className={`${ghostBtn} px-2`} aria-label="Move down">
+                <FiArrowDown />
+              </button>
+              <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} className={`${ghostBtn} px-2 text-red-300`} aria-label="Remove">
+                <FiTrash2 />
+              </button>
+            </div>
+          </div>
+          <div className="space-y-3">
+            <Fields obj={it} ctx={ctx} onChange={(x) => onChange(items.map((y, j) => (j === i ? x : y)))} />
+          </div>
+        </div>
+      ))}
+      <button type="button" onClick={() => onChange([...items, blank(items[0]) as Item])} className={ghostBtn}>
+        <FiPlus /> Add another
+      </button>
+    </div>
+  );
+}
+
+// Icon name with suggestions and a live preview (unknown names show a box on the site).
+function IconInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/5 text-xl text-sky-300 ring-1 ring-white/10">
+        {createElement(getIcon(value))}
+      </span>
+      <input className={input} value={value} onChange={(e) => onChange(e.target.value)} list="icon-names" placeholder="Start typing, e.g. Fa, Si, Fi…" />
+      <datalist id="icon-names">
+        {ICON_NAMES.map((n) => (
+          <option key={n} value={n} />
+        ))}
+      </datalist>
+    </span>
   );
 }
 
