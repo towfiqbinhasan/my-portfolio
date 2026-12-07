@@ -1,45 +1,26 @@
 // Plain constants, safe for both the admin page (browser) and the API routes.
 import settings from "@/data/settings.json";
+import folders from "@/data/docFolders.json";
 
 export const DOCS_BUCKET = "admin-docs";
 // Editable from the admin app (Settings); takes effect after the redeploy.
 export const SESSION_MINUTES = Math.min(240, Math.max(5, Number(settings.sessionMinutes) || 20));
 
-type Sub = { id: string; label: string };
-const EXAM_SUBS: Sub[] = [
-  { id: "certificate", label: "Certificate" },
-  { id: "transcript", label: "Transcript" },
-  { id: "testimonial", label: "Testimonial" },
-  { id: "exam-permit", label: "Exam Permit" },
-];
+export type Sub = { id: string; label: string };
+export type DocCategory = { id: string; label: string; subs?: Sub[] };
 
-export const DOC_CATEGORIES: { id: string; label: string; subs?: Sub[] }[] = [
-  { id: "certificate", label: "Certificates" },
-  { id: "passport", label: "Passport" },
-  {
-    id: "nid",
-    label: "NID",
-    subs: [
-      { id: "mine", label: "My NID" },
-      { id: "father", label: "Father's NID" },
-      { id: "mother", label: "Mother's NID" },
-    ],
-  },
-  { id: "psc", label: "PSC", subs: EXAM_SUBS },
-  { id: "jsc", label: "JSC", subs: EXAM_SUBS },
-  { id: "ssc", label: "SSC", subs: EXAM_SUBS },
-  { id: "hsc", label: "HSC", subs: EXAM_SUBS },
-  {
-    id: "varsity",
-    label: "Varsity",
-    subs: [
-      { id: "main-certificate", label: "Main Certificate" },
-      { id: "provisional-certificate", label: "Provisional Certificate" },
-      ...EXAM_SUBS.filter((s) => s.id !== "certificate"),
-    ],
-  },
-  { id: "other", label: "Other" },
-];
+// Editable from the vault ("Manage folders"); saved to GitHub, live after the redeploy.
+export const DOC_CATEGORIES: DocCategory[] = folders;
+
+// A saved folder list must be well-formed: slug ids, unique, labels present.
+export function validFolders(v: unknown): v is DocCategory[] {
+  const okItem = (x: unknown): x is Sub =>
+    !!x && typeof x === "object" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test((x as Sub).id) && typeof (x as Sub).label === "string" && (x as Sub).label.trim().length > 0;
+  if (!Array.isArray(v) || !v.length || !v.every(okItem)) return false;
+  const flat = v.flatMap((c: DocCategory) => (c.subs?.length ? c.subs.map((s) => `${c.id}-${s.id}`) : [c.id]));
+  const subsOk = v.every((c: DocCategory) => c.subs === undefined || (Array.isArray(c.subs) && c.subs.length > 0 && c.subs.every(okItem)));
+  return subsOk && new Set(flat).size === flat.length && new Set(v.map((c) => c.id)).size === v.length;
+}
 
 // Storage folders are flat: "passport", "ssc-transcript", "nid-father", ...
 export const DOC_FOLDERS = DOC_CATEGORIES.flatMap((c) =>

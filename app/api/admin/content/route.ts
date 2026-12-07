@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "@/lib/adminAuth";
-import { GITHUB_REPO, isContentSection } from "@/lib/contentSections";
+import { GITHUB_REPO, isContentSection as isPageSection } from "@/lib/contentSections";
+import { DOC_FOLDERS, DOCS_BUCKET, validFolders, type DocCategory } from "@/lib/adminDocs";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+
+// docFolders = the vault's folder list; edited from "Manage folders", not the Website tab.
+const isContentSection = (s: unknown): s is string => isPageSection(s) || s === "docFolders";
+const flatIds = (cats: DocCategory[]) => cats.flatMap((c) => (c.subs?.length ? c.subs.map((x) => `${c.id}-${x.id}`) : [c.id]));
 
 const API = `https://api.github.com/repos/${GITHUB_REPO}/contents`;
 const unauthorized = () => NextResponse.json({ error: "Session ended. Log in again." }, { status: 401 });
@@ -45,6 +51,17 @@ export async function PUT(req: NextRequest) {
   const { section, data, sha } = await req.json().catch(() => ({}));
   if (!isContentSection(section)) return bad("Unknown section.");
   if (data === null || typeof data !== "object") return bad("Data must be a list or an object.");
+  if (section === "docFolders") {
+    if (!validFolders(data)) return bad("Folder names can't be empty or repeated.");
+    // A removed folder must be empty, or its files would vanish from the vault.
+    const kept = new Set(flatIds(data));
+    for (const id of DOC_FOLDERS.map((f) => f.id).filter((id) => !kept.has(id))) {
+      const { data: files, error } = await supabaseAdmin.storage.from(DOCS_BUCKET).list(id, { limit: 5 });
+      if (error) return bad("Could not check folders. Try again.", 500);
+      const n = (files ?? []).filter((f) => f.id).length;
+      if (n) return bad(`“${DOC_FOLDERS.find((f) => f.id === id)!.label}” still has ${n} file${n > 1 ? "s" : ""}. Move or delete them first.`);
+    }
+  }
   if (section === "settings") {
     const m = Number(data.sessionMinutes);
     if (!Number.isInteger(m) || m < 5 || m > 240) return bad("Session minutes must be a whole number from 5 to 240.");

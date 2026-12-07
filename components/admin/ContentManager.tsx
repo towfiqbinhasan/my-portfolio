@@ -300,7 +300,7 @@ export default function ContentManager({ onExpired }: { onExpired: () => void })
 }
 
 // Full screen on phones, centered panel on desktop.
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);

@@ -1,0 +1,146 @@
+[
+  {
+    "id": "certificate",
+    "label": "Certificates"
+  },
+  {
+    "id": "passport",
+    "label": "Passport"
+  },
+  {
+    "id": "nid",
+    "label": "NID",
+    "subs": [
+      {
+        "id": "mine",
+        "label": "My NID"
+      },
+      {
+        "id": "father",
+        "label": "Father's NID"
+      },
+      {
+        "id": "mother",
+        "label": "Mother's NID"
+      }
+    ]
+  },
+  {
+    "id": "psc",
+    "label": "PSC",
+    "subs": [
+      {
+        "id": "certificate",
+        "label": "Certificate"
+      },
+      {
+        "id": "transcript",
+        "label": "Transcript"
+      },
+      {
+        "id": "testimonial",
+        "label": "Testimonial"
+      },
+      {
+        "id": "exam-permit",
+        "label": "Exam Permit"
+      }
+    ]
+  },
+  {
+    "id": "jsc",
+    "label": "JSC",
+    "subs": [
+      {
+        "id": "certificate",
+        "label": "Certificate"
+      },
+      {
+        "id": "transcript",
+        "label": "Transcript"
+      },
+      {
+        "id": "testimonial",
+        "label": "Testimonial"
+      },
+      {
+        "id": "exam-permit",
+        "label": "Exam Permit"
+      }
+    ]
+  },
+  {
+    "id": "ssc",
+    "label": "SSC",
+    "subs": [
+      {
+        "id": "certificate",
+        "label": "Certificate"
+      },
+      {
+        "id": "transcript",
+        "label": "Transcript"
+      },
+      {
+        "id": "testimonial",
+        "label": "Testimonial"
+      },
+      {
+        "id": "exam-permit",
+        "label": "Exam Permit"
+      }
+    ]
+  },
+  {
+    "id": "hsc",
+    "label": "HSC",
+    "subs": [
+      {
+        "id": "certificate",
+        "label": "Certificate"
+      },
+      {
+        "id": "transcript",
+        "label": "Transcript"
+      },
+      {
+        "id": "testimonial",
+        "label": "Testimonial"
+      },
+      {
+        "id": "exam-permit",
+        "label": "Exam Permit"
+      }
+    ]
+  },
+  {
+    "id": "varsity",
+    "label": "Varsity",
+    "subs": [
+      {
+        "id": "main-certificate",
+        "label": "Main Certificate"
+      },
+      {
+        "id": "provisional-certificate",
+        "label": "Provisional Certificate"
+      },
+      {
+        "id": "transcript",
+        "label": "Transcript"
+      },
+      {
+        "id": "testimonial",
+        "label": "Testimonial"
+      },
+      {
+        "id": "degree-completion",
+        "label": "Degree Completion"
+      }
+    ]
+  },
+  {
+    "id": "other",
+    "label": "Other"
+  }
+]

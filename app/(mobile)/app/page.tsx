@@ -6,12 +6,13 @@ import toast from "react-hot-toast";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   FiLock, FiMail, FiEye, FiEyeOff, FiLogOut, FiFolder, FiEdit3, FiBell, FiPlus, FiFileText, FiDownload,
-  FiTrash2, FiX, FiSmartphone, FiUploadCloud, FiHardDrive, FiMoreVertical,
+  FiTrash2, FiX, FiSmartphone, FiUploadCloud, FiHardDrive, FiMoreVertical, FiSettings,
 } from "react-icons/fi";
 import { DOC_CATEGORIES, DOC_FOLDERS } from "@/lib/adminDocs";
 import { ACCENT, adminFetch, CAT_ICON } from "@/components/admin/ui";
 import ContentManager from "@/components/admin/ContentManager";
 import Approvals from "@/components/admin/Approvals";
+import FolderManager from "@/components/admin/FolderManager";
 
 // Material-style dark palette (brand blue from the website).
 const C = { bg: "#020817", surface: "#0b1628", high: "#13213a", primary: "#38bdf8", outline: "rgba(255,255,255,0.14)" };
@@ -331,6 +332,7 @@ function Documents({ onExpired }: { onExpired: () => void }) {
   const [sheet, setSheet] = useState(false);
   const [viewing, setViewing] = useState<Doc | null>(null);
   const [menu, setMenu] = useState<Doc | null>(null);
+  const [managing, setManaging] = useState(false);
   const api = useCallback((method: string, body?: unknown) => adminFetch("/api/admin/docs", onExpired, method, body), [onExpired]);
   const load = useCallback(() => api("GET").then((d) => setDocs(d.docs)).catch((e) => toast.error(e.message)), [api]);
   useEffect(() => {
@@ -375,6 +377,14 @@ function Documents({ onExpired }: { onExpired: () => void }) {
 
       {/* Filter chips */}
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-4">
+        <button
+          onClick={() => docs && setManaging(true)}
+          aria-label="Manage folders"
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-300 ${ripple}`}
+          style={{ background: C.surface, boxShadow: `inset 0 0 0 1px ${C.outline}` }}
+        >
+          <FiSettings />
+        </button>
         {[{ id: "all", label: "All" }, ...DOC_CATEGORIES].map((c) => {
           const active = cat === c.id;
           const Icon = CAT_ICON[c.id] ?? FiFolder;
@@ -478,6 +488,13 @@ function Documents({ onExpired }: { onExpired: () => void }) {
             <SheetItem icon={<FiDownload />} label="Download" onClick={() => (location.href = fileUrl(menu.path, true))} />
             <SheetItem icon={<FiTrash2 />} label="Delete (needs email approval)" danger onClick={() => requestDelete(menu)} />
           </BottomSheet>
+        )}
+        {managing && docs && (
+          <FolderManager
+            counts={docs.reduce<Record<string, number>>((m, d) => ({ ...m, [d.category]: (m[d.category] ?? 0) + 1 }), {})}
+            onClose={() => setManaging(false)}
+            onExpired={onExpired}
+          />
         )}
         {viewing && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] flex flex-col bg-black" style={{ paddingTop: "env(safe-area-inset-top)" }}>

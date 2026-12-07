@@ -14,6 +14,7 @@ import { APK_URL, APP_UA } from "@/lib/contentSections";
 import { ACCENT, btn, CAT_ICON, card, ease, input } from "@/components/admin/ui";
 import ContentManager from "@/components/admin/ContentManager";
 import Approvals from "@/components/admin/Approvals";
+import FolderManager from "@/components/admin/FolderManager";
 
 type Doc = { path: string; category: string; name: string; size: number; type: string; created: string };
 type Phase = "loading" | "login" | "waiting" | "admin";
@@ -373,6 +374,7 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
   const [viewing, setViewing] = useState<Doc | null>(null);
   const [pendingDel, setPendingDel] = useState<string[]>([]); // paths waiting for email approval
   const [view, setView] = useState<"vault" | "content" | "approvals">("vault");
+  const [managing, setManaging] = useState(false);
   const [waiting, setWaiting] = useState(0); // approvals count badge
   const inApp = typeof navigator !== "undefined" && navigator.userAgent.includes(APP_UA);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -670,9 +672,18 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
 
       {/* Search + category filter */}
       <div className="mb-6 space-y-4">
-        <div className="relative max-w-sm">
-          <FiSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
-          <input className={`${input} py-2.5 pl-11`} placeholder="Search by file name…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <div className="flex items-center gap-3">
+          <div className="relative max-w-sm flex-1">
+            <FiSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+            <input className={`${input} py-2.5 pl-11`} placeholder="Search by file name…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+          <button
+            onClick={() => setManaging(true)}
+            disabled={!docs}
+            className="btn-press inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm text-gray-200 hover:border-sky-400/40 hover:text-white disabled:opacity-50"
+          >
+            <FiFolder /> <span className="hidden xs:inline">Manage folders</span>
+          </button>
         </div>
         {/* Main tabs: equal-size grid, so rows line up */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -862,6 +873,15 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
       </>
       )}
 
+      <AnimatePresence>
+        {managing && docs && (
+          <FolderManager
+            counts={docs.reduce<Record<string, number>>((m, d) => ({ ...m, [d.category]: (m[d.category] ?? 0) + 1 }), {})}
+            onClose={() => setManaging(false)}
+            onExpired={onExpired}
+          />
+        )}
+      </AnimatePresence>
       <AnimatePresence>{viewing && <Viewer doc={viewing} onClose={() => setViewing(null)} />}</AnimatePresence>
       <AnimatePresence>
         {confirmDel && <ConfirmDelete doc={confirmDel} onCancel={() => setConfirmDel(null)} onConfirm={() => sendDeleteRequest(confirmDel)} />}
