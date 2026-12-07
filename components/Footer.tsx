@@ -14,11 +14,12 @@ const explore = [
   { name: "Skills", path: "/skills" },
   { name: "Projects", path: "/projects" },
   { name: "Research", path: "/research" },
-];
-
-const more = [
   { name: "Certificate", path: "/certificate" },
   { name: "CV", path: "/cv" },
+];
+
+// 7 / 6 so both columns end at about the same height.
+const more = [
   { name: "Gadgets", path: "/gadgets" },
   { name: "Tour", path: "/tour" },
   { name: "Photography", path: "/photography" },
