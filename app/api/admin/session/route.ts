@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { newSessionExpiry, PENDING_COOKIE, SESSION_COOKIE, safeEqual, sessionExpiry, startSession } from "@/lib/adminAuth";
+import { newSessionExpiry, pairDevice, PENDING_COOKIE, SESSION_COOKIE, safeEqual, sessionExpiry, startSession } from "@/lib/adminAuth";
 
-// Step 3: the login page polls this. Once the email link is approved, the waiting browser gets a 20-minute session.
+// Step 3: the login page polls this. Once the email link is approved, the waiting browser gets a session (24 h for the app).
 export async function GET(req: NextRequest) {
   const exp = sessionExpiry(req);
   if (exp) return NextResponse.json({ status: "admin", exp });
 
-  const [id, browserToken] = (req.cookies.get(PENDING_COOKIE)?.value || "").split(".");
+  const [id, browserToken, app] = (req.cookies.get(PENDING_COOKIE)?.value || "").split(".");
   if (!id || !browserToken) return NextResponse.json({ status: "none" });
 
   const { data: login } = await supabaseAdmin
@@ -28,9 +28,10 @@ export async function GET(req: NextRequest) {
       .eq("status", "approved")
       .select("id");
     if (used?.length) {
-      const newExp = newSessionExpiry();
+      const newExp = newSessionExpiry(app === "app");
       const res = NextResponse.json({ status: "admin", exp: newExp });
       startSession(res, newExp);
+      if (app === "app") pairDevice(res); // approved once: this phone logs in without email from now on
       res.cookies.delete(PENDING_COOKIE);
       return res;
     }

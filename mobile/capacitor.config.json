@@ -5,7 +5,7 @@
   "backgroundColor": "#020817",
   "appendUserAgent": "TowfiqAdminApp",
   "server": {
-    "url": "https://www.towfiqbinhasan.com/admin",
+    "url": "https://www.towfiqbinhasan.com/app",
     "allowNavigation": [
       "www.towfiqbinhasan.com",
       "towfiqbinhasan.com"

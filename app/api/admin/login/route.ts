@@ -2,16 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { Resend } from "resend";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { checkCredentials, clientInfo, esc, PENDING_COOKIE } from "@/lib/adminAuth";
+import { checkCredentials, clientInfo, devicePaired, esc, newSessionExpiry, PENDING_COOKIE, startSession } from "@/lib/adminAuth";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Step 1: correct email + password -> email the owner an Approve / Reject link for this device.
 export async function POST(req: NextRequest) {
   try {
-    const { email, password } = await req.json();
+    const { email, password, app } = await req.json();
     if (!checkCredentials(email, password)) {
       return NextResponse.json({ success: false, message: "Wrong email or password." }, { status: 401 });
+    }
+
+    // App on a phone that was already approved once: straight in, 24-hour session.
+    if (app === true && devicePaired(req)) {
+      const exp = newSessionExpiry(true);
+      const res = NextResponse.json({ success: true, admin: true, exp });
+      startSession(res, exp);
+      return res;
     }
 
     const actionToken = randomUUID();
@@ -50,7 +58,7 @@ export async function POST(req: NextRequest) {
     });
 
     const res = NextResponse.json({ success: true });
-    res.cookies.set(PENDING_COOKIE, `${data.id}.${browserToken}`, {
+    res.cookies.set(PENDING_COOKIE, `${data.id}.${browserToken}${app === true ? ".app" : ""}`, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",

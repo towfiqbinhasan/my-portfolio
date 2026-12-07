@@ -1,9 +1,12 @@
-import { createHash, createHmac, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "crypto";
 import type { NextRequest, NextResponse } from "next/server";
 import { SESSION_MINUTES } from "./adminDocs";
 
 export const SESSION_COOKIE = "admin_session";
 export const PENDING_COOKIE = "admin_pending";
+// Set once a phone's first app login is approved by email; later app logins skip the email.
+export const DEVICE_COOKIE = "admin_device";
+export const APP_SESSION_HOURS = 24;
 
 export const sign = (v: string) =>
   createHmac("sha256", process.env.ADMIN_SESSION_SECRET!).update(v).digest("hex");
@@ -31,16 +34,30 @@ export function sessionExpiry(req: NextRequest): number {
 
 export const isAdmin = (req: NextRequest) => sessionExpiry(req) > 0;
 
-export const newSessionExpiry = () => Date.now() + SESSION_MINUTES * 60_000;
+export const newSessionExpiry = (app = false) =>
+  Date.now() + (app ? APP_SESSION_HOURS * 3_600_000 : SESSION_MINUTES * 60_000);
+
+const cookieOpts = (maxAge: number) => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "strict" as const,
+  path: "/",
+  maxAge,
+});
 
 export function startSession(res: NextResponse, exp: number) {
-  res.cookies.set(SESSION_COOKIE, `${exp}.${sign(String(exp))}`, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    path: "/",
-    maxAge: SESSION_MINUTES * 60,
-  });
+  res.cookies.set(SESSION_COOKIE, `${exp}.${sign(String(exp))}`, cookieOpts(Math.ceil((exp - Date.now()) / 1000)));
+}
+
+// shortcut: stateless signed device id; revoking one phone means rotating ADMIN_SESSION_SECRET (logs out every device).
+export function pairDevice(res: NextResponse) {
+  const id = randomUUID();
+  res.cookies.set(DEVICE_COOKIE, `${id}.${sign(`device:${id}`)}`, cookieOpts(365 * 24 * 3600));
+}
+
+export function devicePaired(req: NextRequest) {
+  const [id, sig] = (req.cookies.get(DEVICE_COOKIE)?.value || "").split(".");
+  return Boolean(id && sig && process.env.ADMIN_SESSION_SECRET && safeEqual(sig, sign(`device:${id}`)));
 }
 
 export const esc = (s: string) =>

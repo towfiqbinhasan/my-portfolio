@@ -76,12 +76,10 @@ export default function AdminPage() {
     setPhase("login");
   }, []);
 
-  // Admin look: no chatbot; inside the Android app also no site navbar/footer.
+  // No chatbot here: it would cover the tab bar.
   useEffect(() => {
-    const c = document.documentElement.classList;
-    c.add("in-admin");
-    if (navigator.userAgent.includes(APP_UA)) c.add("in-app");
-    return () => c.remove("in-admin", "in-app");
+    document.documentElement.classList.add("in-admin");
+    return () => document.documentElement.classList.remove("in-admin");
   }, []);
 
   // Stable, so the vault doesn't refetch on every clock tick.

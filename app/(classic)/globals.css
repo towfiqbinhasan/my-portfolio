@@ -359,9 +359,6 @@ body {
 .field-group:focus-within .field-icon { color: #38bdf8; transform: scale(1.1); }
 
 
-/* Android admin app: no site navbar/footer/chatbot, respect the phone's notch */
-html.in-app [data-chrome] { display: none; }
-html.in-app .site-main { padding-top: env(safe-area-inset-top); }
 html.in-admin [data-chrome="chat"] { display: none; } /* would cover the admin tab bar */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
