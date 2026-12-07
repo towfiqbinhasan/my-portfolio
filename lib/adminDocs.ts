@@ -34,3 +34,13 @@ export const isFolder = (f: unknown): f is string => DOC_FOLDERS.some((x) => x.i
 // A stored file path is "<folder>/<file>", nothing else.
 export const isDocPath = (p: unknown): p is string =>
   typeof p === "string" && isFolder(p.split("/")[0]) && /^[\w-]+\/[^/]+$/.test(p) && !p.includes("..");
+
+// Default upload name from the folder: "HSC · Certificate" -> "HSC-Certificate.pdf". Renaming later still works.
+export function folderFileName(label: string, original: string, taken: string[]): string {
+  const base = label.replace(/['’]/g, "").replace(/[^\w]+/g, "-").replace(/^-+|-+$/g, "") || "Document";
+  const ext = (original.match(/\.[\w]+$/)?.[0] ?? "").toLowerCase();
+  const used = new Set(taken.map((n) => n.toLowerCase()));
+  let name = `${base}${ext}`;
+  for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base}-${i}${ext}`;
+  return name;
+}

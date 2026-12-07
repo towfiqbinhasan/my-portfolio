@@ -3,7 +3,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { Resend } from "resend";
 import { clientInfo, esc, isAdmin } from "@/lib/adminAuth";
 import { deleteSig, DELETE_LINK_MINUTES } from "@/lib/adminDelete";
-import { DOC_FOLDERS, DOCS_BUCKET, isDocPath, isFolder } from "@/lib/adminDocs";
+import { DOC_FOLDERS, DOCS_BUCKET, folderFileName, isDocPath, isFolder } from "@/lib/adminDocs";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -44,8 +44,11 @@ export async function POST(req: NextRequest) {
   if (!isFolder(category) || typeof fileName !== "string" || !fileName.trim()) {
     return NextResponse.json({ error: "Bad category or file name." }, { status: 400 });
   }
-  const safe = safeName(fileName);
-  const path = `${category}/${Date.now()}-${safe}`;
+  // Second file in the same folder becomes "HSC-Certificate-2.pdf", so names stay tell-apart.
+  const { data: existing } = await supabaseAdmin.storage.from(DOCS_BUCKET).list(category, { limit: 1000 });
+  const taken = (existing ?? []).filter((f) => f.id).map((f) => f.name.replace(/^\d+-/, ""));
+  const label = DOC_FOLDERS.find((f) => f.id === category)!.label;
+  const path = `${category}/${Date.now()}-${folderFileName(label, fileName, taken)}`;
   const { data, error } = await supabaseAdmin.storage.from(DOCS_BUCKET).createSignedUploadUrl(path);
   if (error || !data) {
     console.error(error);
