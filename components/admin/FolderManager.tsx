@@ -13,6 +13,15 @@ const uniqueId = (base: string, taken: string[]) => {
   return id;
 };
 
+const withCat = (cats: DocCategory[], label: string): DocCategory[] =>
+  label.trim() ? [...cats, { id: uniqueId(slug(label), cats.map((c) => c.id)), label: label.trim() }] : cats;
+const withSub = (cats: DocCategory[], catId: string, label: string): DocCategory[] =>
+  label.trim()
+    ? cats.map((c) =>
+        c.id === catId ? { ...c, subs: [...(c.subs ?? []), { id: uniqueId(slug(label), (c.subs ?? []).map((s) => s.id)), label: label.trim() }] } : c
+      )
+    : cats;
+
 // Add, rename and delete vault folders. Folders that still hold files can't be deleted.
 export default function FolderManager({
   counts, onClose, onExpired,
@@ -43,22 +52,25 @@ export default function FolderManager({
     setCats((all) => (c ? all!.map((x, j) => (j === i ? c : x)) : all!.filter((_, j) => j !== i)));
 
   function addCat() {
-    if (!newCat.trim()) return;
-    setCats((all) => [...all!, { id: uniqueId(slug(newCat), all!.map((c) => c.id)), label: newCat.trim() }]);
+    setCats((all) => withCat(all!, newCat));
     setNewCat("");
   }
 
   function addSub(i: number) {
-    const label = (newSub[cats![i].id] ?? "").trim();
-    if (!label) return;
-    const c = cats![i];
-    update(i, { ...c, subs: [...(c.subs ?? []), { id: uniqueId(slug(label), (c.subs ?? []).map((s) => s.id)), label }] });
-    setNewSub((m) => ({ ...m, [c.id]: "" }));
+    const id = cats![i].id;
+    setCats((all) => withSub(all!, id, newSub[id] ?? ""));
+    setNewSub((m) => ({ ...m, [id]: "" }));
   }
 
   async function save() {
+    // Names typed but not yet added with + count too.
+    let all = withCat(cats!, newCat);
+    for (const [id, label] of Object.entries(newSub)) {
+      const c = all.find((x) => x.id === id);
+      if (c && (c.subs?.length || filesIn(c) === 0)) all = withSub(all, id, label);
+    }
     // A folder left with no sub-folders becomes a plain folder again.
-    const data = cats!.map((c) => (c.subs?.length ? c : { id: c.id, label: c.label }));
+    const data = all.map((c) => (c.subs?.length ? c : { id: c.id, label: c.label }));
     setSaving(true);
     try {
       await adminFetch("/api/admin/content", onExpired, "PUT", { section: "docFolders", data, sha });
