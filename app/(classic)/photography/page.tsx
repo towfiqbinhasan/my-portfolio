@@ -1,13 +1,9 @@
 "use client";
-import { motion } from "framer-motion";
+import Image from "next/image";
 import { FiCamera } from "react-icons/fi";
-import { PageBackdrop, PageHeader, GlowCard, ease } from "@/components/classic/PageShell";
+import photos from "@/data/photography.json";
+import { PageBackdrop, PageHeader, GlowCard } from "@/components/classic/PageShell";
 
-const photos = [
-  "/photos/photo1.jpg",
-  "/photos/photo2.jpg",
-  "/photos/photo3.jpg",
-];
 
 export default function Photography() {
   return (
@@ -17,8 +13,8 @@ export default function Photography() {
       <PageHeader eyebrow="Gallery" title="My" accent="Photography" />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
-        {photos.map((src, i) => (
-          <GlowCard key={src} delay={i * 0.08} className="aspect-square">
+        {photos.map((photo, i) => (
+          <GlowCard key={photo.id} delay={i * 0.08} className="aspect-square">
             <span
               aria-hidden
               className="absolute inset-0 bg-gradient-to-br from-sky-600/25 via-transparent to-cyan-500/25"
@@ -27,6 +23,9 @@ export default function Photography() {
               aria-hidden
               className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(14, 165, 233,0.18),transparent_65%)]"
             />
+            {photo.image && (
+              <Image src={photo.image} alt={photo.caption || "Photo"} fill sizes="(min-width: 768px) 33vw, 50vw" className="object-cover transition duration-700 group-hover:scale-105" />
+            )}
             <span aria-hidden className="carousel-sheen pointer-events-none absolute inset-0" />
             <span className="absolute inset-0 flex items-center justify-center">
               <FiCamera
@@ -38,19 +37,13 @@ export default function Photography() {
               aria-hidden
               className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#020817] to-transparent"
             />
+            {photo.caption && (
+              <span className="absolute inset-x-0 bottom-0 z-10 p-3 text-sm font-medium text-white">{photo.caption}</span>
+            )}
           </GlowCard>
         ))}
       </div>
 
-      <motion.p
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-60px" }}
-        transition={{ duration: 0.6, ease }}
-        className="text-gray-500 text-sm text-center mt-6"
-      >
-         public/photos/ 
-      </motion.p>
     </section>
   );
 }

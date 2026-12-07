@@ -7,16 +7,19 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   FiLock, FiMail, FiUploadCloud, FiEye, FiEyeOff, FiDownload, FiTrash2, FiX, FiLogOut, FiFileText,
   FiShield, FiSearch, FiCheck, FiSmartphone, FiFolder, FiHardDrive, FiLayers, FiImage,
-  FiAward, FiGlobe, FiCreditCard, FiBookOpen, FiBook, FiGrid, FiArchive,
+  FiAward, FiGlobe, FiCreditCard, FiBookOpen, FiBook, FiGrid, FiArchive, FiEdit3, FiBell,
 } from "react-icons/fi";
 import type { IconType } from "react-icons";
 import { DOC_CATEGORIES, DOC_FOLDERS, SESSION_MINUTES } from "@/lib/adminDocs";
+import { APK_URL, APP_UA } from "@/lib/contentSections";
+import { btn, card, ease, input } from "@/components/admin/ui";
+import ContentManager from "@/components/admin/ContentManager";
+import Approvals from "@/components/admin/Approvals";
 
 type Doc = { path: string; category: string; name: string; size: number; type: string; created: string };
 type Phase = "loading" | "login" | "waiting" | "admin";
 type Upload = { name: string; pct: number; index: number; total: number };
 
-const ease = [0.22, 1, 0.36, 1] as const;
 const fileUrl = (path: string, download = false) =>
   `/api/admin/file?path=${encodeURIComponent(path)}${download ? "&download=1" : ""}`;
 const isImage = (d: Doc) => d.type.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(d.name);
@@ -35,11 +38,6 @@ const CAT_ICON: Record<string, IconType> = {
 };
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
-const card = "rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md";
-const input =
-  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition placeholder:text-gray-500 focus:border-sky-400/60 focus:bg-sky-500/5 focus:ring-4 focus:ring-sky-500/10";
-const btn =
-  "btn-press inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-cyan-400 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_-12px_rgba(14,165,233,0.9)] disabled:opacity-50";
 
 // fetch() has no upload progress, XHR does.
 function putWithProgress(url: string, file: File, onPct: (p: number) => void) {
@@ -378,6 +376,9 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
   const [dragging, setDragging] = useState(false);
   const [viewing, setViewing] = useState<Doc | null>(null);
   const [pendingDel, setPendingDel] = useState<string[]>([]); // paths waiting for email approval
+  const [view, setView] = useState<"vault" | "content" | "approvals">("vault");
+  const [waiting, setWaiting] = useState(0); // approvals count badge
+  const inApp = typeof navigator !== "undefined" && navigator.userAgent.includes(APP_UA);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const api = useCallback(
@@ -497,10 +498,15 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
           <h1 className="mt-1.5 text-3xl font-bold sm:text-4xl">
             Welcome back, <span className="bg-gradient-to-r from-sky-400 to-cyan-300 bg-clip-text text-transparent">Towfiq</span>
           </h1>
-          <p className="mt-1 text-sm text-gray-400">Your certificates and personal documents, in one safe place.</p>
+          <p className="mt-1 text-sm text-gray-400">Your documents, website content and approvals, in one safe place.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <TimerRing left={left} />
+          {!inApp && (
+            <a href={APK_URL} className={`${btn} py-3`} title="Android app: edit the website and approve requests from your phone">
+              <FiSmartphone /> Get the app
+            </a>
+          )}
           <button
             onClick={onLogout}
             className="btn-press inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-gray-200 hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-200"
@@ -510,6 +516,41 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
         </div>
       </div>
 
+      {/* Main sections */}
+      <div className="mb-6 grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-white/[0.02] p-1.5">
+        {([
+          { id: "vault", label: "Vault", icon: FiShield },
+          { id: "content", label: "Website", icon: FiEdit3 },
+          { id: "approvals", label: "Approvals", icon: FiBell },
+        ] as const).map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setView(t.id)}
+            aria-pressed={view === t.id}
+            className={`btn-press relative flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm transition-colors ${
+              view === t.id ? "text-white" : "text-gray-400 hover:text-white"
+            }`}
+          >
+            {view === t.id && (
+              <motion.span layoutId="mainView" className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-500/25 to-cyan-400/15 ring-1 ring-sky-400/50" transition={spring} />
+            )}
+            <t.icon className="relative" />
+            <span className="relative">{t.label}</span>
+            {t.id === "approvals" && waiting > 0 && (
+              <span className="relative rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white">{waiting}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* Kept mounted (hidden) so the approvals badge keeps refreshing */}
+      <div hidden={view !== "approvals"}>
+        <Approvals onExpired={onExpired} onCount={setWaiting} />
+      </div>
+      {view === "content" && <ContentManager onExpired={onExpired} />}
+
+      {view === "vault" && (
+      <>
       {/* Stats */}
       <div className="mb-6 grid grid-cols-1 gap-3 xs:grid-cols-3">
         {stats.map((s, i) => (
@@ -813,6 +854,8 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
             })}
           </AnimatePresence>
         </motion.div>
+      )}
+      </>
       )}
 
       <AnimatePresence>{viewing && <Viewer doc={viewing} onClose={() => setViewing(null)} />}</AnimatePresence>

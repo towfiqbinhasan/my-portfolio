@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import home from "@/data/home.json";
 import { motion } from "framer-motion";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -45,8 +46,8 @@ export default function About() {
             />
             <div className="group absolute inset-0 overflow-hidden rounded-full bg-[#030d26]">
               <Image
-                src="/DSC00106.jpg"
-                alt="Towfiq Bin Hasan"
+                src={home.portrait}
+                alt={home.name}
                 fill
                 sizes="(max-width: 768px) 300px, 320px"
                 className="object-cover object-[50%_20%] brightness-[0.8] transition-transform duration-[1200ms] ease-out group-hover:scale-105"
@@ -110,13 +111,18 @@ export default function About() {
               className="absolute left-0 top-0 h-16 w-px bg-gradient-to-b from-sky-400 to-cyan-400"
             />
 
-            <p className="text-sm leading-[1.9] text-gray-400 sm:text-[0.95rem] first-letter:float-left first-letter:mr-2.5 first-letter:text-4xl first-letter:font-bold first-letter:leading-none first-letter:text-sky-300 sm:first-letter:text-5xl">
-              I am a meticulous computer science and engineering student at AIUB, majoring in data science. I have a strong passion for my field, particularly in machine learning, data mining, and research. My technical expertise includes C++, Java, C#, and full-stack web development, along with a solid understanding of DSA and database management. I have also participated in several academic conferences and have shared my projects on GitHub.
-            </p>
-
-            <p className="mt-5 text-sm leading-[1.9] text-gray-400 sm:text-[0.95rem]">
-              Beyond my technical life, I am an adventurous traveler. I have a dream of going on a world tour, and I have already successfully traveled across all of Bangladesh with my travel group, TH Team. My experience as a traveler has made me a more adaptable and fast learner. With a mix of strong analytical skills, teaching experience, and a motivated mindset, I am eager to bring my technical knowledge into a professional environment.
-            </p>
+            {home.aboutParagraphs.map((p, i) => (
+              <p
+                key={i}
+                className={
+                  i === 0
+                    ? "text-sm leading-[1.9] text-gray-400 sm:text-[0.95rem] first-letter:float-left first-letter:mr-2.5 first-letter:text-4xl first-letter:font-bold first-letter:leading-none first-letter:text-sky-300 sm:first-letter:text-5xl"
+                    : "mt-5 text-sm leading-[1.9] text-gray-400 sm:text-[0.95rem]"
+                }
+              >
+                {p}
+              </p>
+            ))}
           </motion.div>
         </div>
       </div>

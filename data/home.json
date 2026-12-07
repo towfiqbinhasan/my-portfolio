@@ -1,0 +1,197 @@
+{
+  "name": "Towfiq Bin Hasan",
+  "greeting": "Hi, I'm",
+  "status": "Available for New Opportunities",
+  "roles": [
+    {
+      "label": "CS Student",
+      "icon": "LuGraduationCap"
+    },
+    {
+      "label": "Full Stack Web Developer",
+      "icon": "LuCode"
+    },
+    {
+      "label": "ML Engineer",
+      "icon": "LuBrainCircuit"
+    },
+    {
+      "label": "Researcher",
+      "icon": "LuUserSearch"
+    }
+  ],
+  "tagline": [
+    "Full Stack Developer",
+    "ML Engineer",
+    "Researcher"
+  ],
+  "socials": [
+    {
+      "label": "GitHub",
+      "href": "https://github.com/towfiqbinhasan",
+      "icon": "FaGithub",
+      "color": "#e6e6e6"
+    },
+    {
+      "label": "LinkedIn",
+      "href": "https://www.linkedin.com/in/md-towfiq-bin-hasan-531ba5265/",
+      "icon": "FaLinkedin",
+      "color": "#0A66C2"
+    },
+    {
+      "label": "Facebook",
+      "href": "https://www.facebook.com/share/18Zth7mnQQ/",
+      "icon": "FaFacebook",
+      "color": "#1877F2"
+    },
+    {
+      "label": "Email",
+      "href": "mailto:towfiqbinhasan@gmail.com",
+      "icon": "FiMail",
+      "color": "#EA4335"
+    },
+    {
+      "label": "WhatsApp",
+      "href": "https://wa.me/qr/IHA6ZSEDQZ57M1",
+      "icon": "FaWhatsapp",
+      "color": "#25D366"
+    }
+  ],
+  "techIcons": [
+    {
+      "label": "Laravel",
+      "icon": "SiLaravel",
+      "color": "#FF2D20"
+    },
+    {
+      "label": "React",
+      "icon": "SiReact",
+      "color": "#61DAFB"
+    },
+    {
+      "label": "Next.js",
+      "icon": "SiNextdotjs",
+      "color": "#ffffff"
+    },
+    {
+      "label": "JavaScript",
+      "icon": "SiJavascript",
+      "color": "#8CC84B"
+    },
+    {
+      "label": "MySQL",
+      "icon": "SiMysql",
+      "color": "#38bdf8"
+    },
+    {
+      "label": "Docker",
+      "icon": "SiDocker",
+      "color": "#2496ED"
+    }
+  ],
+  "stack": [
+    {
+      "title": "Laravel",
+      "sub": "Backend",
+      "icon": "SiLaravel"
+    },
+    {
+      "title": "Next.js / React",
+      "sub": "Frontend",
+      "icon": "SiReact"
+    },
+    {
+      "title": "MySQL / Redis",
+      "sub": "Database & Cache",
+      "icon": "LuDatabase"
+    },
+    {
+      "title": "Docker / Dokploy",
+      "sub": "Deployment",
+      "icon": "LuCloud"
+    }
+  ],
+  "focus": [
+    {
+      "title": "Machine Learning",
+      "sub": "Python • Scikit-learn",
+      "icon": "LuBrainCircuit"
+    },
+    {
+      "title": "Data Science",
+      "sub": "Pandas • NumPy",
+      "icon": "LuChartColumn"
+    },
+    {
+      "title": "Deep Learning",
+      "sub": "TensorFlow • PyTorch",
+      "icon": "LuNetwork"
+    },
+    {
+      "title": "CS Student",
+      "sub": "Research & Learning",
+      "icon": "LuGraduationCap"
+    }
+  ],
+  "portrait": "/DSC00106.jpg",
+  "aboutParagraphs": [
+    "I am a meticulous computer science and engineering student at AIUB, majoring in data science. I have a strong passion for my field, particularly in machine learning, data mining, and research. My technical expertise includes C++, Java, C#, and full-stack web development, along with a solid understanding of DSA and database management. I have also participated in several academic conferences and have shared my projects on GitHub.",
+    "Beyond my technical life, I am an adventurous traveler. I have a dream of going on a world tour, and I have already successfully traveled across all of Bangladesh with my travel group, TH Team. My experience as a traveler has made me a more adaptable and fast learner. With a mix of strong analytical skills, teaching experience, and a motivated mindset, I am eager to bring my technical knowledge into a professional environment."
+  ],
+  "profileFields": [
+    {
+      "key": "name",
+      "value": "Md. Towfiq Bin Hasan"
+    },
+    {
+      "key": "role",
+      "value": "Full Stack Developer · ML Engineer"
+    },
+    {
+      "key": "study",
+      "value": "B.Sc. CSE (Data Science), AIUB"
+    },
+    {
+      "key": "focus",
+      "value": "Machine Learning · Data Mining · Research"
+    },
+    {
+      "key": "code",
+      "value": "C++ · Java · C# · Python · JavaScript"
+    },
+    {
+      "key": "speaks",
+      "value": "English · Bengali · Hindi"
+    },
+    {
+      "key": "beyond",
+      "value": "Traveler (TH Team) · Photography · Film"
+    },
+    {
+      "key": "status",
+      "value": "Open to new opportunities"
+    }
+  ],
+  "stats": [
+    {
+      "value": 14,
+      "suffix": "+",
+      "label": "Projects"
+    },
+    {
+      "value": 5,
+      "suffix": "",
+      "label": "Papers"
+    },
+    {
+      "value": 2,
+      "suffix": "",
+      "label": "Internships"
+    },
+    {
+      "value": 3,
+      "suffix": "",
+      "label": "Languages"
+    }
+  ]
+}

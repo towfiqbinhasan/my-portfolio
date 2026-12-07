@@ -1,0 +1,14 @@
+{
+  "appId": "com.towfiqbinhasan.admin",
+  "appName": "Towfiq Admin",
+  "webDir": "www",
+  "backgroundColor": "#020817",
+  "appendUserAgent": "TowfiqAdminApp",
+  "server": {
+    "url": "https://www.towfiqbinhasan.com/admin",
+    "allowNavigation": ["www.towfiqbinhasan.com", "towfiqbinhasan.com"]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { FiMapPin, FiCalendar, FiMap, FiMaximize2 } from "react-icons/fi";
 import { PageBackdrop, PageHeader, GlowCard, ease } from "@/components/PageShell";
 import { Lightbox, ModalGallery, lightboxItem } from "@/components/Carousel";
+import tourData from "@/data/tour.json";
 
 type TourItem = {
   place: string;
@@ -14,24 +15,7 @@ type TourItem = {
   images: string[];
 };
 
-const tours: TourItem[] = [
-  {
-    place: "Saint Martin's Island",
-    location: "Cox's Bazar, Bangladesh",
-    date: "2025",
-    description:
-      "Explored Bangladesh's only coral island, capturing its clear waters, coconut trees, and stunning sunsets with the TH Team for a travel shoot.",
-    images: ["/tour/tour1-1.jpg", "/tour/tour1-2.jpg"],
-  },
-  {
-    place: "Rangamati",
-    location: "Chittagong Hill Tracts, Bangladesh",
-    date: "2025",
-    description:
-      "A trip through the hills and Kaptai Lake, exploring tribal culture and scenic landscapes.",
-    images: ["/tour/tour2-1.jpg", "/tour/tour2-2.jpg"],
-  },
-];
+const tours: TourItem[] = tourData;
 
 export default function TourPage() {
   const [selected, setSelected] = useState<TourItem | null>(null);

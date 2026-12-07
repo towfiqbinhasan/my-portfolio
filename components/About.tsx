@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import home from "@/data/home.json";
 import { useEffect, useRef } from "react";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { gsap } from "@/lib/gsap";
@@ -16,28 +17,11 @@ gsap.registerPlugin(ScrambleTextPlugin);
  * The section opts out of the site-wide TextReveal (data-no-reveal) since it animates itself.
  */
 
-const FIELDS: { key: string; value: string }[] = [
-  { key: "name", value: "Md. Towfiq Bin Hasan" },
-  { key: "role", value: "Full Stack Developer · ML Engineer" },
-  { key: "study", value: "B.Sc. CSE (Data Science), AIUB" },
-  { key: "focus", value: "Machine Learning · Data Mining · Research" },
-  { key: "code", value: "C++ · Java · C# · Python · JavaScript" },
-  { key: "speaks", value: "English · Bengali · Hindi" },
-  { key: "beyond", value: "Traveler (TH Team) · Photography · Film" },
-  { key: "status", value: "Open to new opportunities" },
-];
+const FIELDS: { key: string; value: string }[] = home.profileFields;
 
-const PARAGRAPHS = [
-  "I am a meticulous computer science and engineering student at AIUB, majoring in data science. I have a strong passion for my field, particularly in machine learning, data mining, and research. My technical expertise includes C++, Java, C#, and full-stack web development, along with a solid understanding of DSA and database management. I have also participated in several academic conferences and have shared my projects on GitHub.",
-  "Beyond my technical life, I am an adventurous traveler. I have a dream of going on a world tour, and I have already successfully traveled across all of Bangladesh with my travel group, TH Team. My experience as a traveler has made me a more adaptable and fast learner. With a mix of strong analytical skills, teaching experience, and a motivated mindset, I am eager to bring my technical knowledge into a professional environment.",
-];
+const PARAGRAPHS = home.aboutParagraphs;
 
-const STATS = [
-  { value: 14, suffix: "+", label: "Projects" },
-  { value: 5, suffix: "", label: "Papers" },
-  { value: 2, suffix: "", label: "Internships" },
-  { value: 3, suffix: "", label: "Languages" },
-];
+const STATS = home.stats;
 
 /** Pin + scrub only where the whole profile fits on one screen. */
 const PIN_MQ = "(min-width: 1024px) and (min-height: 840px) and (prefers-reduced-motion: no-preference)";
@@ -224,8 +208,8 @@ export default function About() {
               <div className="absolute inset-0 overflow-hidden rounded-[28px] border border-sky-400/40 bg-[#070e20] shadow-[0_0_40px_-10px_rgba(61,147,255,0.6),inset_0_0_30px_rgba(61,147,255,0.08)]">
                 <div className="pf-img absolute inset-0">
                   <Image
-                    src="/DSC00106.jpg"
-                    alt="Towfiq Bin Hasan"
+                    src={home.portrait}
+                    alt={home.name}
                     fill
                     sizes="(max-width: 768px) 340px, 380px"
                     className="object-cover object-[55%_30%]"

@@ -5,25 +5,15 @@ import { gsap, MQ } from "@/lib/gsap";
 import Link from "next/link";
 import RubikCube from "@/components/RubikCube";
 import type { CSSProperties } from "react";
-import { FiMail, FiChevronRight, FiDownload, FiArrowRight, FiArrowUpRight, FiFolder } from "react-icons/fi";
-import { FaGithub, FaLinkedin, FaFacebook, FaWhatsapp } from "react-icons/fa";
-import {
-  LuBrainCircuit,
-  LuGraduationCap,
-  LuNetwork,
-  LuChartColumn,
-  LuCode,
-  LuDatabase,
-  LuCloud,
-  LuMapPin,
-  LuUserSearch,
-} from "react-icons/lu";
-import { SiLaravel, SiReact, SiNextdotjs, SiJavascript, SiMysql, SiDocker } from "react-icons/si";
+import { FiChevronRight, FiDownload, FiArrowRight, FiArrowUpRight, FiFolder } from "react-icons/fi";
+import { LuBrainCircuit, LuCode, LuMapPin } from "react-icons/lu";
 import type { IconType } from "react-icons";
+import { getIcon } from "@/lib/iconMap";
+import home from "@/data/home.json";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-const NAME = ["Towfiq", "Bin", "Hasan"];
+const NAME = home.name.split(" ");
 
 /** Fade-up intro; holds at the start until `ready` (the loader has lifted). */
 const fadeUp = (delay: number, ready = true) => ({
@@ -32,35 +22,13 @@ const fadeUp = (delay: number, ready = true) => ({
   transition: { duration: 0.8, delay, ease },
 });
 
-const roles: { label: string; icon: IconType }[] = [
-  { label: "CS Student", icon: LuGraduationCap },
-  { label: "Full Stack Web Developer", icon: LuCode },
-  { label: "ML Engineer", icon: LuBrainCircuit },
-  { label: "Researcher", icon: LuUserSearch },
-];
+const roles: { label: string; icon: IconType }[] = home.roles.map((r) => ({ ...r, icon: getIcon(r.icon) }));
 
-const techColumn: { icon: IconType; color: string; label: string }[] = [
-  { icon: SiLaravel, color: "#FF2D20", label: "Laravel" },
-  { icon: SiReact, color: "#61DAFB", label: "React" },
-  { icon: SiNextdotjs, color: "#ffffff", label: "Next.js" },
-  { icon: SiJavascript, color: "#8CC84B", label: "JavaScript" },
-  { icon: SiMysql, color: "#38bdf8", label: "MySQL" },
-  { icon: SiDocker, color: "#2496ED", label: "Docker" },
-];
+const techColumn: { icon: IconType; color: string; label: string }[] = home.techIcons.map((t) => ({ ...t, icon: getIcon(t.icon) }));
 
-const stackRow: { icon: IconType; title: string; sub: string }[] = [
-  { icon: SiLaravel, title: "Laravel", sub: "Backend" },
-  { icon: SiReact, title: "Next.js / React", sub: "Frontend" },
-  { icon: LuDatabase, title: "MySQL / Redis", sub: "Database & Cache" },
-  { icon: LuCloud, title: "Docker / Dokploy", sub: "Deployment" },
-];
+const stackRow: { icon: IconType; title: string; sub: string }[] = home.stack.map((t) => ({ ...t, icon: getIcon(t.icon) }));
 
-const mlRow: { icon: IconType; title: string; sub: string }[] = [
-  { icon: LuBrainCircuit, title: "Machine Learning", sub: "Python • Scikit-learn" },
-  { icon: LuChartColumn, title: "Data Science", sub: "Pandas • NumPy" },
-  { icon: LuNetwork, title: "Deep Learning", sub: "TensorFlow • PyTorch" },
-  { icon: LuGraduationCap, title: "CS Student", sub: "Research & Learning" },
-];
+const mlRow: { icon: IconType; title: string; sub: string }[] = home.focus.map((t) => ({ ...t, icon: getIcon(t.icon) }));
 
 const quickLinks = [
   { href: "/experience", label: "Experience" },
@@ -69,13 +37,7 @@ const quickLinks = [
   { href: "/contact", label: "Contact" },
 ];
 
-const socials = [
-  { href: "https://github.com/towfiqbinhasan", icon: FaGithub, label: "GitHub", color: "#e6e6e6" },
-  { href: "https://www.linkedin.com/in/md-towfiq-bin-hasan-531ba5265/", icon: FaLinkedin, label: "LinkedIn", color: "#0A66C2" },
-  { href: "https://www.facebook.com/share/18Zth7mnQQ/", icon: FaFacebook, label: "Facebook", color: "#1877F2" },
-  { href: "mailto:towfiqbinhasan@gmail.com", icon: FiMail, label: "Email", color: "#EA4335" },
-  { href: "https://wa.me/qr/IHA6ZSEDQZ57M1", icon: FaWhatsapp, label: "WhatsApp", color: "#25D366" },
-];
+const socials = home.socials.map((t) => ({ ...t, icon: getIcon(t.icon) }));
 
 /** Glassy navy card with a thin glowing blue border. */
 const glass =
@@ -288,7 +250,7 @@ export default function Hero() {
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
                     <span className="relative inline-flex h-full w-full rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
                   </span>
-                  <span className="relative">Available for New Opportunities</span>
+                  <span className="relative">{home.status}</span>
                   <motion.span
                     className="relative flex text-emerald-300"
                     animate={reduce ? undefined : { x: [0, 3, 0] }}
@@ -340,11 +302,11 @@ export default function Hero() {
                 animate={ready ? { y: "0%" } : undefined}
                 transition={{ duration: 1, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               >
-                Hi, I&apos;m
+                {home.greeting}
               </motion.span>
             </span>
             <span className="mt-1 block pb-3 [perspective:900px]">
-              <span className="sr-only">Towfiq Bin Hasan</span>
+              <span className="sr-only">{home.name}</span>
               <span
                 ref={name}
                 aria-hidden
@@ -371,8 +333,8 @@ export default function Hero() {
             {...fadeUp(0.4, ready)}
             className="mt-3 flex items-center gap-2 whitespace-nowrap text-[clamp(7px,2.1vw,13px)] font-medium uppercase tracking-[0.06em] text-sky-300 sm:gap-3 sm:tracking-[0.08em] lg:text-[clamp(10px,0.95vw,15px)] lg:tracking-[0.14em]"
           >
-            <span className="whitespace-nowrap">Full Stack Developer</span>
-            {["ML Engineer", "Researcher"].map((role) => (
+            <span className="whitespace-nowrap">{home.tagline[0]}</span>
+            {home.tagline.slice(1).map((role) => (
               <span key={role} className="flex items-center gap-2 sm:gap-3">
                 <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-300" />
                 {role}

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { FiPlay, FiCalendar, FiFilm } from "react-icons/fi";
 import { PageBackdrop, PageHeader, GlowCard, ease } from "@/components/classic/PageShell";
 import { Lightbox, lightboxItem } from "@/components/classic/Carousel";
+import filmographyData from "@/data/filmography.json";
 
 type FilmItem = {
   title: string;
@@ -15,26 +16,7 @@ type FilmItem = {
   videoLink: string;
 };
 
-const films: FilmItem[] = [
-  {
-    title: "TH Team - Saint Martin Travel Short",
-    role: "Editor & Cinematographer",
-    date: "2025",
-    description:
-      "A short travel film capturing the journey to Saint Martin's Island, edited with CapCut for the TH Team's social media channels.",
-    thumbnail: "/filmography/film1.jpg",
-    videoLink: "#",
-  },
-  {
-    title: "Rangamati Travel Vlog",
-    role: "Editor & Director",
-    date: "2025",
-    description:
-      "A cinematic travel vlog through the hills of Rangamati, edited with Adobe Premiere Pro for color grading and smooth transitions.",
-    thumbnail: "/filmography/film2.jpg",
-    videoLink: "#",
-  },
-];
+const films: FilmItem[] = filmographyData;
 
 function showComingSoonToast() {
   alert("This video is not linked online yet.");

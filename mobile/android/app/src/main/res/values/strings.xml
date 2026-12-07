@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Towfiq Admin</string>
+    <string name="title_activity_main">Towfiq Admin</string>
+    <string name="package_name">com.towfiqbinhasan.admin</string>
+    <string name="custom_url_scheme">com.towfiqbinhasan.admin</string>
+</resources>

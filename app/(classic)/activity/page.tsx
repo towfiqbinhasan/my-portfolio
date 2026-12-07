@@ -1,6 +1,7 @@
 "use client";
 import { FiUsers, FiCalendar } from "react-icons/fi";
 import { PageBackdrop, PageHeader, GlowCard } from "@/components/classic/PageShell";
+import activityData from "@/data/activity.json";
 
 type ActivityItem = {
   title: string;
@@ -9,22 +10,7 @@ type ActivityItem = {
   description: string;
 };
 
-const activities: ActivityItem[] = [
-  {
-    title: "TH Team - Content Creation Group",
-    organization: "TH Team",
-    date: "2024 - Present",
-    description:
-      "Co-founded and actively contribute to the TH Team, a group focused on travel filmmaking, photography, and content creation, producing short films and vlogs from trips across Bangladesh.",
-  },
-  {
-    title: "Robotics Camp 2022",
-    organization: "Roboment R&D Lab",
-    date: "2022",
-    description:
-      "Completed the Easier Stage of a one-month online Robotics Camp, covering digital electronics, automation, DC motor control, sensor applications, and Arduino programming.",
-  },
-];
+const activities: ActivityItem[] = activityData;
 
 // Accent per card, cycled by position so the grid keeps some colour rhythm.
 const accents = [

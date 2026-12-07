@@ -1,6 +1,9 @@
 // Plain constants, safe for both the admin page (browser) and the API routes.
+import settings from "@/data/settings.json";
+
 export const DOCS_BUCKET = "admin-docs";
-export const SESSION_MINUTES = 20;
+// Editable from the admin app (Settings); takes effect after the redeploy.
+export const SESSION_MINUTES = Math.min(240, Math.max(5, Number(settings.sessionMinutes) || 20));
 
 type Sub = { id: string; label: string };
 const EXAM_SUBS: Sub[] = [
