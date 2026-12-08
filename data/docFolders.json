@@ -145,6 +145,20 @@
   },
   {
     "id": "other",
-    "label": "Other"
+    "label": "Other",
+    "subs": [
+      {
+        "id": "citizenship-certificate",
+        "label": "Citizenship Certificate"
+      },
+      {
+        "id": "birth-certificate",
+        "label": "Birth Certificate"
+      },
+      {
+        "id": "covid-vaccination-cards",
+        "label": "Covid Vaccination Cards"
+      }
+    ]
   }
 ]
