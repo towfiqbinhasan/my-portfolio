@@ -25,7 +25,8 @@ type Upload = { name: string; pct: number; index: number; total: number };
 
 const fileUrl = (path: string, download = false) =>
   `/api/admin/file?path=${encodeURIComponent(path)}${download ? "&download=1" : ""}`;
-const pdfUrl = (path: string, o: "portrait" | "landscape") => `/api/admin/file?path=${encodeURIComponent(path)}&pdf=${o}`;
+const pdfUrl = (path: string, o: "portrait" | "landscape", pages = "") =>
+  `/api/admin/file?path=${encodeURIComponent(path)}&pdf=${o}${pages.trim() ? `&pages=${encodeURIComponent(pages.trim())}` : ""}`;
 const isImage = (d: Doc) => d.type.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(d.name);
 const fmtSize = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 const folderOf = (id: string) => DOC_FOLDERS.find((f) => f.id === id);
@@ -378,6 +379,7 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
   const [viewing, setViewing] = useState<Doc | null>(null);
   const [cutFirst, setCutFirst] = useState(false);
   const [dlMenu, setDlMenu] = useState<string | null>(null);
+  const [dlPages, setDlPages] = useState("");
   const [pendingDel, setPendingDel] = useState<string[]>([]); // paths waiting for email approval
   const [view, setView] = useState<"vault" | "content" | "approvals">("vault");
   const [managing, setManaging] = useState(false);
@@ -892,7 +894,7 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
                       </button>
                       <div className="relative flex flex-1">
                         <button
-                          onClick={() => setDlMenu(dlMenu === d.path ? null : d.path)}
+                          onClick={() => (setDlMenu(dlMenu === d.path ? null : d.path), setDlPages(""))}
                           aria-expanded={dlMenu === d.path}
                           className="btn-press flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/5 py-2 text-xs text-gray-200 hover:bg-sky-500/15 hover:text-white"
                         >
@@ -902,13 +904,25 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
                           <>
                             <div className="fixed inset-0 z-10" onClick={() => setDlMenu(null)} />
                             <div role="menu" className="absolute bottom-full left-0 z-20 mb-2 w-52 overflow-hidden rounded-xl border border-white/10 bg-[#0b1324] py-1 text-xs shadow-2xl">
+                              {!isImage(d) && (
+                                <label className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-gray-400">
+                                  Pages
+                                  <input
+                                    value={dlPages}
+                                    onChange={(e) => setDlPages(e.target.value.replace(/[^\d,\s-]/g, ""))}
+                                    placeholder="all · e.g. 1 or 1-2"
+                                    inputMode="numeric"
+                                    className="min-w-0 flex-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-white outline-none placeholder:text-gray-500 focus:border-sky-400/60"
+                                  />
+                                </label>
+                              )}
                               {[
                                 { label: "Original file", icon: <FiDownload />, href: fileUrl(d.path, true) },
                                 ...(/\.(webp|gif)$/i.test(d.name)
                                   ? []
                                   : [
-                                      { label: "PDF · vertical (A4)", icon: <FiFileText />, href: pdfUrl(d.path, "portrait") },
-                                      { label: "PDF · horizontal (A4)", icon: <FiFileText />, href: pdfUrl(d.path, "landscape") },
+                                      { label: "PDF · vertical (A4)", icon: <FiFileText />, href: pdfUrl(d.path, "portrait", dlPages) },
+                                      { label: "PDF · horizontal (A4)", icon: <FiFileText />, href: pdfUrl(d.path, "landscape", dlPages) },
                                     ]),
                               ].map((o) => (
                                 <a key={o.label} role="menuitem" href={o.href} onClick={() => setDlMenu(null)} className="flex items-center gap-2 px-3 py-2 text-gray-200 hover:bg-sky-500/15 hover:text-white">
@@ -932,7 +946,7 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
                                   role="menuitem"
                                   onClick={() => {
                                     setDlMenu(null);
-                                    toast.promise(downloadPng(fileUrl(d.path), d.name, o), { loading: "Making PNG…", success: "PNG downloaded", error: (e) => e.message });
+                                    toast.promise(downloadPng(fileUrl(d.path), d.name, o, dlPages), { loading: "Making PNG…", success: "PNG downloaded", error: (e) => e.message });
                                   }}
                                   className="flex w-full items-center gap-2 px-3 py-2 text-left text-gray-200 hover:bg-sky-500/15 hover:text-white"
                                 >

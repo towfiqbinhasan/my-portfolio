@@ -1,3 +1,5 @@
+import { parsePages } from "@/lib/pages";
+
 // Download a vault file as PNG, in the browser: images are re-encoded, PDFs give one PNG per page.
 const MAX_PX = 2400; // render width cap: sharp but not huge
 
@@ -28,7 +30,7 @@ function onA4(src: HTMLCanvasElement, o: Orientation) {
 
 const png = (c: HTMLCanvasElement) => new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("PNG failed"))), "image/png"));
 
-export async function downloadPng(url: string, name: string, o?: Orientation) {
+export async function downloadPng(url: string, name: string, o?: Orientation, pages?: string) {
   const r = await fetch(url);
   if (!r.ok) throw new Error("Could not open this file.");
   const buf = await r.arrayBuffer();
@@ -47,7 +49,9 @@ export async function downloadPng(url: string, name: string, o?: Orientation) {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
   const doc = await pdfjs.getDocument({ data: buf }).promise;
-  for (let i = 1; i <= doc.numPages; i++) {
+  const pick = parsePages(pages, doc.numPages);
+  if (!pick) throw new Error(`This PDF has ${doc.numPages} page${doc.numPages > 1 ? "s" : ""}.`);
+  for (const i of pick.map((n) => n + 1)) {
     const p = await doc.getPage(i);
     const vp = p.getViewport({ scale: Math.min(3, MAX_PX / p.getViewport({ scale: 1 }).width) });
     c.width = vp.width;
