@@ -1,4 +1,5 @@
 "use client";
+import { landscapePdf } from "@/lib/landscapePdf";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
@@ -437,7 +438,7 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
       setUpload({ name: file.name, pct: 0, index, total: list.length });
       try {
         const { signedUrl } = await api("POST", { category, fileName: file.name });
-        await putWithProgress(signedUrl, file, (pct) => setUpload((u) => u && { ...u, pct }));
+        await putWithProgress(signedUrl, await landscapePdf(file), (pct) => setUpload((u) => u && { ...u, pct }));
         ok++;
       } catch (e) {
         toast.error((e as Error).message);

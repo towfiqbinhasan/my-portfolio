@@ -1,4 +1,5 @@
 "use client";
+import { landscapePdf } from "@/lib/landscapePdf";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
@@ -601,7 +602,7 @@ function UploadSheet({
       setProgress({ name: file.name, pct: 0 });
       try {
         const { signedUrl } = await api("POST", { category: folder, fileName: file.name });
-        await putWithProgress(signedUrl, file, (pct) => setProgress({ name: file.name, pct }));
+        await putWithProgress(signedUrl, await landscapePdf(file), (pct) => setProgress({ name: file.name, pct }));
         ok++;
       } catch (e) {
         toast.error((e as Error).message);
