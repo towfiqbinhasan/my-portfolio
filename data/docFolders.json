@@ -164,5 +164,9 @@
         "label": "Covid Vaccination Cards"
       }
     ]
+  },
+  {
+    "id": "student-id-card",
+    "label": "Student ID card"
   }
 ]
