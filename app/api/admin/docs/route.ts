@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { Resend } from "resend";
+import { PDFDocument, degrees } from "pdf-lib";
 import { clientInfo, esc, isAdmin } from "@/lib/adminAuth";
 import { deleteSig, DELETE_LINK_MINUTES } from "@/lib/adminDelete";
 import { DOC_FOLDERS, DOCS_BUCKET, folderFileName, isDocPath, isFolder } from "@/lib/adminDocs";
@@ -96,9 +97,11 @@ export async function DELETE(req: NextRequest) {
 }
 
 // Rename: keeps the folder and upload-time prefix; the old extension stays if the new name has none.
+// With { path, rotations: [0|90|180|270 per page] } it instead saves each PDF page's turn.
 export async function PATCH(req: NextRequest) {
   if (!isAdmin(req)) return unauthorized();
-  const { path, name } = await req.json().catch(() => ({}));
+  const { path, name, rotations } = await req.json().catch(() => ({}));
+  if (rotations !== undefined) return rotate(path, rotations);
   if (!isDocPath(path) || typeof name !== "string" || !name.trim()) {
     return NextResponse.json({ error: "Give the file a name." }, { status: 400 });
   }
@@ -116,4 +119,27 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: /exist/i.test(error.message) ? "A file with that name already exists." : "Could not rename." }, { status: 400 });
   }
   return NextResponse.json({ path: to });
+}
+
+async function rotate(path: unknown, rotations: unknown) {
+  if (!isDocPath(path) || !Array.isArray(rotations) || !rotations.every((r) => [0, 90, 180, 270].includes(r))) {
+    return NextResponse.json({ error: "Bad page turns." }, { status: 400 });
+  }
+  const { data, error } = await supabaseAdmin.storage.from(DOCS_BUCKET).download(path);
+  if (error || !data) return NextResponse.json({ error: "File not found." }, { status: 404 });
+  let bytes: Uint8Array;
+  try {
+    const doc = await PDFDocument.load(new Uint8Array(await data.arrayBuffer()));
+    if (doc.getPageCount() !== rotations.length) return NextResponse.json({ error: "Page count changed, reopen the file." }, { status: 400 });
+    doc.getPages().forEach((p, i) => p.setRotation(degrees(rotations[i])));
+    bytes = await doc.save();
+  } catch {
+    return NextResponse.json({ error: "This PDF can't be changed (locked or damaged)." }, { status: 400 });
+  }
+  const up = await supabaseAdmin.storage.from(DOCS_BUCKET).update(path, bytes, { contentType: "application/pdf", cacheControl: "0" });
+  if (up.error) {
+    console.error(up.error);
+    return NextResponse.json({ error: "Could not save." }, { status: 500 });
+  }
+  return NextResponse.json({ path });
 }

@@ -9,7 +9,7 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   FiLock, FiMail, FiUploadCloud, FiEye, FiEyeOff, FiDownload, FiTrash2, FiX, FiLogOut, FiFileText,
   FiShield, FiSearch, FiCheck, FiSmartphone, FiFolder, FiHardDrive, FiLayers, FiImage,
-  FiEdit3, FiBell, FiScissors,
+  FiEdit3, FiBell, FiScissors, FiRotateCw,
 } from "react-icons/fi";
 import { DOC_CATEGORIES, DOC_FOLDERS, SESSION_MINUTES } from "@/lib/adminDocs";
 import { APK_URL, APP_UA } from "@/lib/contentSections";
@@ -17,6 +17,7 @@ import { ACCENT, btn, CAT_ICON, card, ease, input } from "@/components/admin/ui"
 import ContentManager from "@/components/admin/ContentManager";
 import Approvals from "@/components/admin/Approvals";
 import CutTool from "@/components/admin/CutTool";
+import PageTurner from "@/components/admin/PageTurner";
 import FolderManager from "@/components/admin/FolderManager";
 
 type Doc = { path: string; category: string; name: string; size: number; type: string; created: string };
@@ -1114,6 +1115,9 @@ function ConfirmDelete({ doc, onCancel, onConfirm }: { doc: Doc; onCancel: () =>
 
 function Viewer({ doc, cut = false, onClose }: { doc: Doc; cut?: boolean; onClose: () => void }) {
   const [cutting, setCutting] = useState(cut);
+  const [turning, setTurning] = useState(false);
+  const [ver, setVer] = useState(0); // bumped after saving page turns, so the preview reloads
+  const src = `${fileUrl(doc.path)}${ver ? `&v=${ver}` : ""}`;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -1152,7 +1156,12 @@ function Viewer({ doc, cut = false, onClose }: { doc: Doc; cut?: boolean; onClos
           <a href={fileUrl(doc.path, true)} className={btn}>
             <FiDownload /> <span className="hidden xs:inline">Download</span>
           </a>
-          <button onClick={() => setCutting(!cutting)} className={btn} title="Cut a part and download it as PNG or PDF">
+          {!isImage(doc) && (
+            <button onClick={() => (setTurning(!turning), setCutting(false))} className={btn} title="Turn pages vertical or horizontal and save">
+              <FiRotateCw /> <span className="hidden sm:inline">{turning ? "View" : "Pages"}</span>
+            </button>
+          )}
+          <button onClick={() => (setCutting(!cutting), setTurning(false))} className={btn} title="Cut a part and download it as PNG or PDF">
             <FiScissors /> <span className="hidden sm:inline">{cutting ? "View" : "Cut"}</span>
           </button>
           {!/\.(webp|gif)$/i.test(doc.name) && (
@@ -1178,13 +1187,15 @@ function Viewer({ doc, cut = false, onClose }: { doc: Doc; cut?: boolean; onClos
         className="flex min-h-0 flex-1 items-center justify-center p-2 sm:p-4"
         onClick={(e) => e.target === e.currentTarget && onClose()}
       >
-        {cutting ? (
-          <CutTool url={fileUrl(doc.path)} name={doc.name} />
+        {turning ? (
+          <PageTurner url={src} path={doc.path} onSaved={() => (setVer(Date.now()), setTurning(false))} />
+        ) : cutting ? (
+          <CutTool url={src} name={doc.name} />
         ) : isImage(doc) ? (
           // eslint-disable-next-line @next/next/no-img-element -- private signed URL
           <img src={fileUrl(doc.path)} alt={doc.name} className="max-h-full max-w-full rounded-lg object-contain shadow-2xl" />
         ) : (
-          <iframe src={fileUrl(doc.path)} title={doc.name} className="h-full w-full rounded-lg bg-white" />
+          <iframe key={ver} src={src} title={doc.name} className="h-full w-full rounded-lg bg-white" />
         )}
       </motion.div>
     </motion.div>,
