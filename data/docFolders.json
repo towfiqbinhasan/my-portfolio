@@ -110,6 +110,10 @@
       {
         "id": "exam-permit",
         "label": "Exam Permit"
+      },
+      {
+        "id": "college-character-certificate",
+        "label": "College Character Certificate"
       }
     ]
   },
