@@ -922,16 +922,23 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
                               >
                                 <FiScissors /> Cut a part (PNG / PDF)
                               </button>
-                              <button
-                                role="menuitem"
-                                onClick={() => {
-                                  setDlMenu(null);
-                                  toast.promise(downloadPng(fileUrl(d.path), d.name), { loading: "Making PNG…", success: "PNG downloaded", error: (e) => e.message });
-                                }}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-gray-200 hover:bg-sky-500/15 hover:text-white"
-                              >
-                                <FiImage /> PNG image
-                              </button>
+                              {([
+                                ["PNG image", undefined],
+                                ["PNG · vertical (A4)", "portrait"],
+                                ["PNG · horizontal (A4)", "landscape"],
+                              ] as const).map(([text, o]) => (
+                                <button
+                                  key={text}
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setDlMenu(null);
+                                    toast.promise(downloadPng(fileUrl(d.path), d.name, o), { loading: "Making PNG…", success: "PNG downloaded", error: (e) => e.message });
+                                  }}
+                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-gray-200 hover:bg-sky-500/15 hover:text-white"
+                                >
+                                  <FiImage /> {text}
+                                </button>
+                              ))}
                             </div>
                           </>
                         )}
