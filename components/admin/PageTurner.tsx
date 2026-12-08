@@ -28,12 +28,12 @@ export default function PageTurner({ url, path, onSaved }: { url: string; path: 
         for (let i = 1; i <= doc.numPages && !dead; i++) {
           const p = await doc.getPage(i);
           const base = p.getViewport({ scale: 1, rotation: 0 });
-          const vp = p.getViewport({ scale: 360 / Math.max(base.width, base.height), rotation: 0 });
+          const vp = p.getViewport({ scale: 1200 / Math.max(base.width, base.height), rotation: 0 });
           const c = document.createElement("canvas");
           c.width = vp.width;
           c.height = vp.height;
           await p.render({ canvasContext: c.getContext("2d")!, viewport: vp }).promise;
-          out.push({ url: c.toDataURL("image/jpeg", 0.8), w: base.width, h: base.height, rot: p.rotate % 360 });
+          out.push({ url: c.toDataURL("image/jpeg", 0.9), w: base.width, h: base.height, rot: p.rotate % 360 });
         }
         if (dead) return;
         setOriginal(out.map((p) => p.rot));
@@ -75,17 +75,17 @@ export default function PageTurner({ url, path, onSaved }: { url: string; path: 
           <FiSave /> {busy ? "Saving…" : "Save"}
         </button>
       </div>
-      <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 overflow-auto p-1">
+      <div className="flex min-h-0 flex-1 flex-wrap content-start justify-center gap-5 overflow-auto p-1">
         {pages.map((p, i) => {
           const r = rots[i];
           const wide = r % 180 === 0 ? p.w > p.h : p.h > p.w;
           return (
-            <div key={i} className="flex flex-col items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-              <div className="flex aspect-square w-full items-center justify-center overflow-hidden">
+            <div key={i} className="flex w-[min(100%,640px)] flex-col items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="flex aspect-square w-full max-w-[min(100%,62vh)] items-center justify-center overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local rendered thumbnail */}
-                <img src={p.url} alt={`Page ${i + 1}`} className="max-h-[70%] max-w-[70%] bg-white shadow-lg transition-transform duration-300" style={{ transform: `rotate(${r}deg)` }} />
+                <img src={p.url} alt={`Page ${i + 1}`} className="bg-white shadow-lg transition-transform duration-300" style={{ width: `${(p.w / Math.max(p.w, p.h)) * 96}%`, height: `${(p.h / Math.max(p.w, p.h)) * 96}%`, transform: `rotate(${r}deg)` }} />
               </div>
-              <p className="text-xs text-gray-300">
+              <p className="text-sm text-gray-300">
                 Page {i + 1} · <span className="text-sky-300">{wide ? "Horizontal" : "Vertical"}</span>
               </p>
               <div className="flex gap-2">
