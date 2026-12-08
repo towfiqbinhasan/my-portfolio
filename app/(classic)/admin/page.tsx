@@ -374,6 +374,8 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
   const [upload, setUpload] = useState<Upload | null>(null);
   const [dragging, setDragging] = useState(false);
   const [viewing, setViewing] = useState<Doc | null>(null);
+  const [cutFirst, setCutFirst] = useState(false);
+  const [dlMenu, setDlMenu] = useState<string | null>(null);
   const [pendingDel, setPendingDel] = useState<string[]>([]); // paths waiting for email approval
   const [view, setView] = useState<"vault" | "content" | "approvals">("vault");
   const [managing, setManaging] = useState(false);
@@ -886,9 +888,42 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
                       <button onClick={() => setViewing(d)} className="btn-press flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/5 py-2 text-xs text-gray-200 hover:bg-sky-500/15 hover:text-white">
                         <FiEye /> View
                       </button>
-                      <a href={fileUrl(d.path, true)} className="btn-press flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/5 py-2 text-xs text-gray-200 hover:bg-sky-500/15 hover:text-white">
-                        <FiDownload /> Download
-                      </a>
+                      <div className="relative flex flex-1">
+                        <button
+                          onClick={() => setDlMenu(dlMenu === d.path ? null : d.path)}
+                          aria-expanded={dlMenu === d.path}
+                          className="btn-press flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/5 py-2 text-xs text-gray-200 hover:bg-sky-500/15 hover:text-white"
+                        >
+                          <FiDownload /> Download
+                        </button>
+                        {dlMenu === d.path && (
+                          <>
+                            <div className="fixed inset-0 z-10" onClick={() => setDlMenu(null)} />
+                            <div role="menu" className="absolute bottom-full left-0 z-20 mb-2 w-52 overflow-hidden rounded-xl border border-white/10 bg-[#0b1324] py-1 text-xs shadow-2xl">
+                              {[
+                                { label: "Original file", icon: <FiDownload />, href: fileUrl(d.path, true) },
+                                ...(/\.(webp|gif)$/i.test(d.name)
+                                  ? []
+                                  : [
+                                      { label: "PDF · vertical (A4)", icon: <FiFileText />, href: pdfUrl(d.path, "portrait") },
+                                      { label: "PDF · horizontal (A4)", icon: <FiFileText />, href: pdfUrl(d.path, "landscape") },
+                                    ]),
+                              ].map((o) => (
+                                <a key={o.label} role="menuitem" href={o.href} onClick={() => setDlMenu(null)} className="flex items-center gap-2 px-3 py-2 text-gray-200 hover:bg-sky-500/15 hover:text-white">
+                                  {o.icon} {o.label}
+                                </a>
+                              ))}
+                              <button
+                                role="menuitem"
+                                onClick={() => (setDlMenu(null), setCutFirst(true), setViewing(d))}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-gray-200 hover:bg-sky-500/15 hover:text-white"
+                              >
+                                <FiScissors /> Cut a part (PNG / PDF)
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
                       <button
                         onClick={() => remove(d)}
                         disabled={pendingDel.includes(d.path)}
@@ -919,7 +954,7 @@ function Vault({ left, onLogout, onExpired }: { left: number; onLogout: () => vo
           />
         )}
       </AnimatePresence>
-      <AnimatePresence>{viewing && <Viewer doc={viewing} onClose={() => setViewing(null)} />}</AnimatePresence>
+      <AnimatePresence>{viewing && <Viewer doc={viewing} cut={cutFirst} onClose={() => (setViewing(null), setCutFirst(false))} />}</AnimatePresence>
       <AnimatePresence>
         {confirmDel && <ConfirmDelete doc={confirmDel} onCancel={() => setConfirmDel(null)} onConfirm={() => sendDeleteRequest(confirmDel)} />}
       </AnimatePresence>
@@ -1044,8 +1079,8 @@ function ConfirmDelete({ doc, onCancel, onConfirm }: { doc: Doc; onCancel: () =>
   );
 }
 
-function Viewer({ doc, onClose }: { doc: Doc; onClose: () => void }) {
-  const [cutting, setCutting] = useState(false);
+function Viewer({ doc, cut = false, onClose }: { doc: Doc; cut?: boolean; onClose: () => void }) {
+  const [cutting, setCutting] = useState(cut);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
