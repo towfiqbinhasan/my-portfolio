@@ -7,13 +7,14 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   FiLock, FiMail, FiUploadCloud, FiEye, FiEyeOff, FiDownload, FiTrash2, FiX, FiLogOut, FiFileText,
   FiShield, FiSearch, FiCheck, FiSmartphone, FiFolder, FiHardDrive, FiLayers, FiImage,
-  FiEdit3, FiBell,
+  FiEdit3, FiBell, FiScissors,
 } from "react-icons/fi";
 import { DOC_CATEGORIES, DOC_FOLDERS, SESSION_MINUTES } from "@/lib/adminDocs";
 import { APK_URL, APP_UA } from "@/lib/contentSections";
 import { ACCENT, btn, CAT_ICON, card, ease, input } from "@/components/admin/ui";
 import ContentManager from "@/components/admin/ContentManager";
 import Approvals from "@/components/admin/Approvals";
+import CutTool from "@/components/admin/CutTool";
 import FolderManager from "@/components/admin/FolderManager";
 
 type Doc = { path: string; category: string; name: string; size: number; type: string; created: string };
@@ -22,6 +23,7 @@ type Upload = { name: string; pct: number; index: number; total: number };
 
 const fileUrl = (path: string, download = false) =>
   `/api/admin/file?path=${encodeURIComponent(path)}${download ? "&download=1" : ""}`;
+const pdfUrl = (path: string, o: "portrait" | "landscape") => `/api/admin/file?path=${encodeURIComponent(path)}&pdf=${o}`;
 const isImage = (d: Doc) => d.type.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(d.name);
 const fmtSize = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 const folderOf = (id: string) => DOC_FOLDERS.find((f) => f.id === id);
@@ -1043,6 +1045,7 @@ function ConfirmDelete({ doc, onCancel, onConfirm }: { doc: Doc; onCancel: () =>
 }
 
 function Viewer({ doc, onClose }: { doc: Doc; onClose: () => void }) {
+  const [cutting, setCutting] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -1081,6 +1084,19 @@ function Viewer({ doc, onClose }: { doc: Doc; onClose: () => void }) {
           <a href={fileUrl(doc.path, true)} className={btn}>
             <FiDownload /> <span className="hidden xs:inline">Download</span>
           </a>
+          <button onClick={() => setCutting(!cutting)} className={btn} title="Cut a part and download it as PNG or PDF">
+            <FiScissors /> <span className="hidden sm:inline">{cutting ? "View" : "Cut"}</span>
+          </button>
+          {!/\.(webp|gif)$/i.test(doc.name) && (
+            <>
+              <a href={pdfUrl(doc.path, "portrait")} className={btn} title="Download as A4 PDF, vertical">
+                <FiFileText /> <span className="hidden sm:inline">PDF</span> ↕
+              </a>
+              <a href={pdfUrl(doc.path, "landscape")} className={btn} title="Download as A4 PDF, horizontal">
+                <FiFileText /> <span className="hidden sm:inline">PDF</span> ↔
+              </a>
+            </>
+          )}
           <button onClick={onClose} aria-label="Close" className="btn-press rounded-full border border-white/10 bg-white/5 p-2.5 text-lg hover:bg-white/10">
             <FiX />
           </button>
@@ -1094,7 +1110,9 @@ function Viewer({ doc, onClose }: { doc: Doc; onClose: () => void }) {
         className="flex min-h-0 flex-1 items-center justify-center p-2 sm:p-4"
         onClick={(e) => e.target === e.currentTarget && onClose()}
       >
-        {isImage(doc) ? (
+        {cutting ? (
+          <CutTool url={fileUrl(doc.path)} name={doc.name} />
+        ) : isImage(doc) ? (
           // eslint-disable-next-line @next/next/no-img-element -- private signed URL
           <img src={fileUrl(doc.path)} alt={doc.name} className="max-h-full max-w-full rounded-lg object-contain shadow-2xl" />
         ) : (

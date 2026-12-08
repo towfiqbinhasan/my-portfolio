@@ -499,6 +499,12 @@ function Documents({ onExpired }: { onExpired: () => void }) {
             <p className="truncate px-6 pb-2 text-sm text-gray-400">{menu.name}</p>
             <SheetItem icon={<FiEye />} label="Open" onClick={() => (isImage(menu) ? (setViewing(menu), setMenu(null)) : (location.href = fileUrl(menu.path)))} />
             <SheetItem icon={<FiDownload />} label="Download" onClick={() => (location.href = fileUrl(menu.path, true))} />
+            {!/\.(webp|gif)$/i.test(menu.name) && (
+              <>
+                <SheetItem icon={<FiFileText />} label="Download PDF · vertical" onClick={() => (location.href = `${fileUrl(menu.path)}&pdf=portrait`)} />
+                <SheetItem icon={<FiFileText />} label="Download PDF · horizontal" onClick={() => (location.href = `${fileUrl(menu.path)}&pdf=landscape`)} />
+              </>
+            )}
             <SheetItem icon={<FiEdit3 />} label="Rename" onClick={() => (setRenaming({ doc: menu, name: menu.name }), setMenu(null))} />
             <SheetItem icon={<FiTrash2 />} label="Delete (needs email approval)" danger onClick={() => requestDelete(menu)} />
           </BottomSheet>
