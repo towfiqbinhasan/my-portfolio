@@ -88,6 +88,14 @@
       {
         "id": "exam-permit",
         "label": "Exam Permit"
+      },
+      {
+        "id": "appostille-of-ssc-certificate",
+        "label": "Appostille of SSC Certificate"
+      },
+      {
+        "id": "appostille-of-ssc-transcript",
+        "label": "Appostille of SSC Transcript"
       }
     ]
   },
@@ -114,6 +122,14 @@
       {
         "id": "college-character-certificate",
         "label": "College Character Certificate"
+      },
+      {
+        "id": "apostille-of-hsc-certificate",
+        "label": "Apostille of HSC Certificate"
+      },
+      {
+        "id": "apostille-of-hsc-transcript",
+        "label": "Apostille of HSC Transcript"
       }
     ]
   },
