@@ -144,6 +144,10 @@
       {
         "id": "moi",
         "label": "MOI"
+      },
+      {
+        "id": "apostille-of-provisional-certificate",
+        "label": "Apostille of Provisional Certificate"
       }
     ]
   },
