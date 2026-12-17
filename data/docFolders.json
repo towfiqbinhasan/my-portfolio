@@ -148,6 +148,10 @@
       {
         "id": "apostille-of-provisional-certificate",
         "label": "Apostille of Provisional Certificate"
+      },
+      {
+        "id": "apostille-of-transcript",
+        "label": "Apostille of Transcript"
       }
     ]
   },
