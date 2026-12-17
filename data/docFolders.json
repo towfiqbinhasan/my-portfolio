@@ -186,6 +186,10 @@
       {
         "id": "covid-vaccination-cards",
         "label": "Covid Vaccination Cards"
+      },
+      {
+        "id": "apostille-sheet",
+        "label": "Apostille Sheet"
       }
     ]
   },
