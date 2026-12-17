@@ -5,7 +5,7 @@
   },
   {
     "id": "passport",
-    "label": "Passport"
+    "label": "Passport "
   },
   {
     "id": "nid",
@@ -22,6 +22,10 @@
       {
         "id": "mother",
         "label": "Mother's NID"
+      },
+      {
+        "id": "appostille-of-my-nid",
+        "label": "Appostille of My NID"
       }
     ]
   },
