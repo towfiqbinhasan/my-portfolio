@@ -95,11 +95,7 @@
       },
       {
         "id": "appostille-of-ssc-certificate",
-        "label": "Appostille of SSC Certificate"
-      },
-      {
-        "id": "appostille-of-ssc-transcript",
-        "label": "Appostille of SSC Transcript"
+        "label": "Appostille of SSC Certificate and Transcript"
       }
     ]
   },
