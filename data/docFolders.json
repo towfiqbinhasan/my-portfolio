@@ -9,6 +9,10 @@
     "subs": [
       {
         "id": "notary-of-my-psasport",
+        "label": "My Psasport"
+      },
+      {
+        "id": "notary-of-my-psasport-2",
         "label": "Notary of My Psasport"
       }
     ]
