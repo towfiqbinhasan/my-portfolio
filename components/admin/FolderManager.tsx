@@ -67,7 +67,7 @@ export default function FolderManager({
     let all = withCat(cats!, newCat);
     for (const [id, label] of Object.entries(newSub)) {
       const c = all.find((x) => x.id === id);
-      if (c && (c.subs?.length || filesIn(c) === 0)) all = withSub(all, id, label);
+      if (c) all = withSub(all, id, label);
     }
     // A folder left with no sub-folders becomes a plain folder again.
     const data = all.map((c) => (c.subs?.length ? c : { id: c.id, label: c.label }));
@@ -95,8 +95,6 @@ export default function FolderManager({
         <div className="space-y-3 pb-2">
           {cats.map((c, i) => {
             const total = filesIn(c);
-            // Adding a first sub-folder moves the folder's files out of view, so only allow it when empty.
-            const canAddSub = !!c.subs?.length || total === 0;
             return (
               <div key={c.id} className="rounded-2xl border border-white/10 bg-white/[0.02] p-3">
                 <div className="flex items-center gap-2">
@@ -141,22 +139,21 @@ export default function FolderManager({
                       </div>
                     );
                   })}
-                  {canAddSub ? (
-                    <div className="flex items-center gap-2">
-                      <FiCornerDownRight className="shrink-0 text-gray-600" />
-                      <input
-                        className={`${input} py-1.5 text-xs`}
-                        placeholder="New sub-folder (e.g. Degree Completion)"
-                        value={newSub[c.id] ?? ""}
-                        onChange={(e) => setNewSub((m) => ({ ...m, [c.id]: e.target.value }))}
-                        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addSub(i))}
-                      />
-                      <button type="button" onClick={() => addSub(i)} className={`${ghostBtn} px-2.5`} aria-label="Add sub-folder">
-                        <FiPlus />
+                  <div className="flex items-center gap-2">
+                    <FiCornerDownRight className="shrink-0 text-gray-600" />
+                    <input
+                      className={`${input} py-1.5 text-xs`}
+                      placeholder="New sub-folder (e.g. Degree Completion)"
+                      value={newSub[c.id] ?? ""}
+                      onChange={(e) => setNewSub((m) => ({ ...m, [c.id]: e.target.value }))}
+                      onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addSub(i))}
+                    />
+                    <button type="button" onClick={() => addSub(i)} className={`${ghostBtn} px-2.5`} aria-label="Add sub-folder">
+                      <FiPlus />
                       </button>
-                    </div>
-                  ) : (
-                    <p className="text-[11px] text-gray-500">Empty this folder to split it into sub-folders.</p>
+                  </div>
+                  {total > 0 && !c.subs?.length && (
+                    <p className="text-[11px] text-gray-500">Add a sub-folder and its {total} file{total > 1 ? "s" : ""} move into it.</p>
                   )}
                 </div>
               </div>

@@ -51,14 +51,22 @@ export async function PUT(req: NextRequest) {
   const { section, data, sha } = await req.json().catch(() => ({}));
   if (!isContentSection(section)) return bad("Unknown section.");
   if (data === null || typeof data !== "object") return bad("Data must be a list or an object.");
+  // Plain folders split into sub-folders: their files move into the first sub-folder (after the save).
+  const moves: { from: string; to: string; names: string[] }[] = [];
   if (section === "docFolders") {
     if (!validFolders(data)) return bad("Folder names can't be empty or repeated.");
     // A removed folder must be empty, or its files would vanish from the vault.
     const kept = new Set(flatIds(data));
     for (const id of DOC_FOLDERS.map((f) => f.id).filter((id) => !kept.has(id))) {
-      const { data: files, error } = await supabaseAdmin.storage.from(DOCS_BUCKET).list(id, { limit: 5 });
+      const { data: files, error } = await supabaseAdmin.storage.from(DOCS_BUCKET).list(id, { limit: 1000 });
       if (error) return bad("Could not check folders. Try again.", 500);
-      const n = (files ?? []).filter((f) => f.id).length;
+      const names = (files ?? []).filter((f) => f.id).map((f) => f.name);
+      const split = (data as DocCategory[]).find((c) => c.id === id && c.subs?.length);
+      if (split && names.length) {
+        moves.push({ from: id, to: `${id}-${split.subs![0].id}`, names });
+        continue;
+      }
+      const n = names.length;
       if (n) return bad(`“${DOC_FOLDERS.find((f) => f.id === id)!.label}” still has ${n} file${n > 1 ? "s" : ""}. Move or delete them first.`);
     }
   }
@@ -70,6 +78,12 @@ export async function PUT(req: NextRequest) {
   if (text.length > 1_000_000) return bad("Too much data in one section.");
   try {
     const newSha = await put(`data/${section}.json`, Buffer.from(text).toString("base64"), `Update ${section} via admin app`, sha ?? undefined);
+    for (const m of moves) {
+      for (const name of m.names) {
+        const { error } = await supabaseAdmin.storage.from(DOCS_BUCKET).move(`${m.from}/${name}`, `${m.to}/${name}`);
+        if (error) throw new Error(`Folders saved, but moving “${name}” failed. It is still in storage under “${m.from}”.`);
+      }
+    }
     return NextResponse.json({ sha: newSha });
   } catch (e) {
     return fail(e);
