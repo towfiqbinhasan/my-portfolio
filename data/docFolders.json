@@ -5,7 +5,13 @@
   },
   {
     "id": "passport",
-    "label": "Passport "
+    "label": "Passport ",
+    "subs": [
+      {
+        "id": "notary-of-my-psasport",
+        "label": "Notary of My Psasport"
+      }
+    ]
   },
   {
     "id": "nid",
@@ -25,7 +31,7 @@
       },
       {
         "id": "appostille-of-my-nid",
-        "label": "Appostille of My NID"
+        "label": "Notary of My NID"
       }
     ]
   },
