@@ -197,6 +197,16 @@
   },
   {
     "id": "student-id-card",
-    "label": "Student ID card"
+    "label": "ID card",
+    "subs": [
+      {
+        "id": "varsity-id-card",
+        "label": "Company Id Card"
+      },
+      {
+        "id": "varsity-id-card-2",
+        "label": "Varsity Id Card"
+      }
+    ]
   }
 ]
