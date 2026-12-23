@@ -216,5 +216,23 @@
         "label": "Varsity Id Card"
       }
     ]
+  },
+  {
+    "id": "passport-size-image",
+    "label": "Passport Size Image",
+    "subs": [
+      {
+        "id": "my-image",
+        "label": "My Image"
+      },
+      {
+        "id": "father-image",
+        "label": "Father Image"
+      },
+      {
+        "id": "mother-image",
+        "label": "Mother Image"
+      }
+    ]
   }
 ]
