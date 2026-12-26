@@ -40,6 +40,10 @@
       {
         "id": "appostille-of-my-nid",
         "label": "Notary of My NID"
+      },
+      {
+        "id": "appostille-of-nid",
+        "label": "Appostille of NID"
       }
     ]
   },
